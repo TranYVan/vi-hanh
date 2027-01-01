@@ -21,6 +21,14 @@ const requestPersistence = () => { persistence ??= navigator.storage?.persist?.(
 
 export async function all<T>(s: StoreName): Promise<T[]> { return (await (await db())?.getAll(s)) ?? []; }
 export async function put(s: StoreName, v: any) { await (await db())?.put(s, v); requestPersistence(); }
+/** Ghi tất cả hoặc không ghi gì. */
+export async function putAll(items: Partial<Record<StoreName, any[]>>) {
+  const d = await db();
+  if (!d) return;
+  const stores = Object.keys(items) as StoreName[], t = d.transaction(stores, 'readwrite');
+  await Promise.all([...stores.flatMap(s => items[s]!.map(v => t.objectStore(s).put(v))), t.done]);
+  requestPersistence();
+}
 export async function del(s: StoreName, id: string) { await (await db())?.delete(s, id); }
 export async function kvGet<T>(k: string): Promise<T | undefined> { const d = await db(); return d ? d.get('kv', k) : mem.get(k); }
 export async function kvPut(k: string, v: any) { const d = await db(); if (d) await d.put('kv', v, k); else mem.set(k, v); }

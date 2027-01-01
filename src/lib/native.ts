@@ -6,6 +6,7 @@ import { Share } from '@capacitor/share';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import type { Fix, LngLat } from './types';
 import { along, bearing, measure } from './geo';
+import { blobToBase64 } from './blob';
 import { SpeechQueue, type SpeechPriority } from './speech';
 
 export const isNative = Capacitor.isNativePlatform();
@@ -71,13 +72,11 @@ export async function alertUser(title: string, body: string, voice: boolean, pri
   if (voice) speech.say(`${title}. ${body}`, priority);
 }
 
-const b64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok((r.result as string).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
-
 /** Lưu file: điện thoại mở bảng chia sẻ, web tải về. */
 export async function saveFile(name: string, blob: Blob): Promise<void> {
   if (isNative) {
     const text = !blob.type.startsWith('video');
-    const f = await Filesystem.writeFile({ path: name, directory: Directory.Cache, data: text ? await blob.text() : await b64(blob), ...(text ? { encoding: Encoding.UTF8 } : {}) });
+    const f = await Filesystem.writeFile({ path: name, directory: Directory.Cache, data: text ? await blob.text() : await blobToBase64(blob), ...(text ? { encoding: Encoding.UTF8 } : {}) });
     await Share.share({ title: name, files: [f.uri] });
     return;
   }

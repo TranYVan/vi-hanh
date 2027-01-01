@@ -7,6 +7,7 @@ import { Guard, type RoadState } from './roads';
 import { alertUser, simulate, watchGps } from './native';
 import { appendFix, toTrack, type Rec } from './recording';
 import { dropDuplicates, pickAnnouncement } from './radar';
+import { missingFrom, readBackup } from './backup';
 
 export type Tab = 'map' | 'trips' | 'places' | 'recap';
 export type BaseMap = 'road' | 'terrain' | 'sat';
@@ -65,6 +66,16 @@ export async function boot(seed?: () => Promise<Pick<State, 'places' | 'trips' |
 /* ---------- Lưu trữ ---------- */
 const warnNotSaved = () => notify({ kind: 'bad', title: 'Chưa lưu được vào máy', body: 'Máy có thể đã đầy. Mở Cài đặt để xuất bản sao lưu, rồi giải phóng bộ nhớ.' }, 12000);
 async function persist(store: 'places' | 'trips' | 'tracks', value: unknown) { try { await db.put(store, value); } catch { warnNotSaved(); } }
+
+/** Trả về số mục đã thêm. Ném lỗi kèm lời giải thích nếu file không hợp lệ. */
+export async function importBackup(text: string): Promise<number> {
+  const backup = readBackup(text);
+  const added = { places: missingFrom(S.places, backup.places), trips: missingFrom(S.trips, backup.trips), tracks: missingFrom(S.tracks, backup.tracks) };
+  try { await db.putAll(added); } catch { throw new Error('Máy không đủ chỗ để lưu bản sao lưu này.'); }
+  set({ places: [...S.places, ...added.places], trips: [...S.trips, ...added.trips], tracks: [...S.tracks, ...added.tracks] });
+  if (backup.settings && !(await db.kvGet('settings'))) await setSettings(backup.settings);
+  return added.places.length + added.trips.length + added.tracks.length;
+}
 
 /* ---------- Địa điểm ---------- */
 export async function savePlace(p: Place) { set({ places: [...S.places.filter(x => x.id !== p.id), p], form: null }); await persist('places', p); }

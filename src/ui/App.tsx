@@ -10,6 +10,7 @@ import { copy, isNative, saveFile, shareLink } from '../lib/native';
 import { prefetch } from '../lib/live';
 import { inRange, renderRecap, stats } from '../lib/recap';
 import { isRealRide } from '../lib/recording';
+import { createBackup } from '../lib/backup';
 import { Icon } from './icons';
 
 const day = (t: number) => new Date(t).toLocaleDateString('vi-VN');
@@ -307,14 +308,40 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
   useEffect(() => { d.current!.showModal(); }, []);
   return <dialog ref={d} onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === d.current) close(); }}><div className="dlg"><header><h2>{title}</h2><IconBtn i="close" label="Đóng" onClick={close} /></header>{children}</div></dialog>;
 }
+function BackupSettings() {
+  const file = useRef<HTMLInputElement>(null), [message, setMessage] = useState('');
+  const exportAll = async () => {
+    setMessage('');
+    try { await saveFile(`vi-hanh-${iso(Date.now())}.json`, await createBackup(get())); }
+    catch (e: any) { if (!/cancel/i.test(e?.message)) setMessage('Chưa xuất được bản sao lưu. Hãy thử lại.'); }
+  };
+  const importFile = async (chosen?: File) => {
+    if (!chosen) return;
+    try {
+      const added = await st.importBackup(await chosen.text());
+      setMessage(added ? `Đã thêm ${added} mục từ bản sao lưu.` : 'Mọi thứ trong bản sao lưu đã có sẵn trên máy.');
+    } catch (e: any) { setMessage(e.message); }
+  };
+  return <fieldset>
+    <legend>Sao lưu</legend>
+    <p className="hint">Dữ liệu chỉ nằm trên máy này. Bản sao lưu gồm địa điểm, ảnh, chuyến đi và hành trình.</p>
+    <div className="row">
+      <Btn i="share" onClick={exportAll}>Xuất bản sao lưu</Btn>
+      <Btn i="plus" onClick={() => file.current!.click()}>Nhập bản sao lưu</Btn>
+      <input ref={file} id="backup-file" hidden type="file" accept=".json,application/json" onChange={e => { importFile(e.target.files?.[0]); e.target.value = ''; }} />
+    </div>
+    {message && <p role="status">{message}</p>}
+  </fieldset>;
+}
 function SettingsDialog({ close }: { close: () => void }) {
   const c = useApp().settings, u = st.setSettings;
-  return <Dialog title="Cài đặt cảnh báo" close={close}>
+  return <Dialog title="Cài đặt" close={close}>
     <fieldset><legend>Loại xe</legend><div className="seg"><button aria-pressed={c.vehicle === 'moto'} onClick={() => u({ vehicle: 'moto' })}>Mô tô trên 50 cc</button><button aria-pressed={c.vehicle === 'moped'} onClick={() => u({ vehicle: 'moped' })}>Xe gắn máy tới 50 cc</button></div></fieldset>
     <label className="sw"><input type="checkbox" checked={c.zoneAlerts} onChange={e => u({ zoneAlerts: e.target.checked })} /><span>Báo khi vào, ra khu dân cư và khi đổi tốc độ tối đa</span></label>
     <label className="sw"><input type="checkbox" checked={c.radarOn} onChange={e => u({ radarOn: e.target.checked })} /><span>Radar tự báo quán và điểm đẹp khi đang chạy</span></label>
     <label className="sw"><input type="checkbox" checked={c.voice} onChange={e => u({ voice: e.target.checked })} /><span>Đọc cảnh báo thành tiếng</span></label>
     <p className="hint">Khu dân cư và tốc độ lấy từ dữ liệu bản đồ mở, chỗ nào thiếu biển báo thì tính theo Thông tư 38/2024/TT-BGTVT. Dữ liệu có thể thiếu hoặc cũ, biển báo ngoài đường luôn đúng hơn. {!isNative && 'Bản web chỉ báo khi trang đang mở và màn hình sáng. App điện thoại báo cả khi tắt màn hình.'}</p>
+    <BackupSettings />
   </Dialog>;
 }
 
@@ -325,7 +352,7 @@ export default function App({ pack }: { pack: Pack | null }) {
   const go = (tab: Tab) => { set({ tab, sel: null, picking: false, ...(tab !== 'trips' ? { editing: null } : {}), ...(tab !== 'recap' ? { focusTrack: null } : {}) }); setTimeout(() => { const n = get(); if (tab === 'recap') st.camera.fit(n.tracks.filter(isRealRide).flatMap(t => t.pts)); if (tab === 'trips' && n.trips.length) st.camera.fit(n.trips.flatMap(sh.tripCoords)); }, 60); };
   return <div className={'app t-' + s.tab + (s.rec.on || s.fix ? ' live' : '')}>
     <MapView pack={pack} />
-    <div className="top"><Search /><IconBtn i="gear" label="Cài đặt cảnh báo" onClick={() => setCfg(true)} /></div>
+    <div className="top"><Search /><IconBtn i="gear" label="Cài đặt" onClick={() => setCfg(true)} /></div>
     {s.storageBlocked ? <p className="demo" role="alert">Trình duyệt đang chặn lưu trữ: dữ liệu sẽ mất khi đóng trang</p>
       : pack && <p className="demo">Bản dùng thử, chỉ có dữ liệu Hà Giang</p>}
     <Tools /><Notices /><Hud />
