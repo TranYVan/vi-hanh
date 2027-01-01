@@ -37,7 +37,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 export let provider: Provider;
 export const setProvider = (p: Provider) => { provider = p; };
 /** Bản đồ đăng ký hàm này để phần còn lại của app điều khiển camera. */
-export const camera: { fly(p: LngLat, z?: number): void; fit(c: Pt[]): void; center(): LngLat } = { fly() {}, fit() {}, center: () => [105, 23] };
+export const camera: { fly(p: LngLat, z?: number): void; fit(c: Pt[]): void; center(): LngLat; zoom(): number } = { fly() {}, fit() {}, center: () => [105, 23], zoom: () => 5 };
 
 let nid = 0;
 export function notify(n: Omit<Notice, 'id'>, ms = 6000) {

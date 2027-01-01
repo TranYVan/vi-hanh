@@ -62,6 +62,7 @@ export default function MapView({ pack }: { pack: Pack | null }) {
     // chờ bảng thông tin hiện ra rồi mới đo phần bản đồ còn trống
     camera.fly = (p, z) => { setTimeout(() => map.easeTo({ center: p, zoom: Math.min(z ?? 13, pack && get().base === 'sat' ? 13 : 22), padding: pad(), duration: 800 }), 40); };
     camera.fit = c => { if (c.length) { const b = bbox(c); setTimeout(() => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad(), duration: 900, maxZoom: 15 }), 40); } };
+    camera.zoom = () => map.getZoom();
     camera.center = () => map.getCenter().toArray() as LngLat;
 
     let last: Record<string, any[]> = {}, base = '', three = false, seq = 0, prev = get();

@@ -1,6 +1,7 @@
 import type { Cat, Leg, LngLat, Poi, Provider, Road } from './types';
 import { dist } from './geo';
 import { RoadIndex } from './roads';
+import { fold } from './text';
 
 /**
  * Gói dữ liệu ngoại tuyến (hiện có vùng Hà Giang), trích từ Overture Maps.
@@ -16,7 +17,6 @@ export interface Pack {
 export const CLS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential'];
 const KMH = [0, 42, 38, 34, 28, 20, 15];
 export const pairs = (f: number[]): LngLat[] => { const o: LngLat[] = []; for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]); return o; };
-export const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 export function packProvider(P: Pack): Provider {
   const pois: (Poi & { f: string })[] = P.pois.map((p, i) => ({ id: 'k' + i, cat: p[0], name: p[1], lng: p[2], lat: p[3], detail: p[5] || undefined, score: p[5] ? 2 : 1, f: fold(p[1] + ' ' + p[5]) }));
@@ -78,7 +78,7 @@ export function packProvider(P: Pack): Provider {
     async search(q, near) {
       const w = fold(q).split(/\s+/).filter(Boolean);
       const hit = (f: string) => w.every(x => f.includes(x));
-      const rank = (x: { f: string; lng: number; lat: number }, base: number) => base + (x.f.startsWith(w.join(' ')) ? 3 : 0) - dist(near, [x.lng, x.lat]) / 40000;
+      const rank = (x: { f: string; lng: number; lat: number }, base: number) => base + (x.f.startsWith(w.join(' ')) ? 3 : 0) - (near ? dist(near, [x.lng, x.lat]) / 40000 : 0);
       return [...towns.filter(t => hit(t.f)).map(t => ({ t, s: rank(t, 2 + t.big * 2) })), ...pois.filter(p => hit(p.f)).map(t => ({ t, s: rank(t, 1) }))]
         .sort((a, b) => b.s - a.s).slice(0, 12).map(({ t }) => t as Poi);
     },

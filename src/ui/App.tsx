@@ -26,6 +26,8 @@ const Out = ({ href, i, kind = '', children }: { href: string; i?: string; kind?
   <a className={'btn ' + kind} href={href} target="_blank" rel="noopener noreferrer">{i && <Icon n={i} size={19} />}<span>{children}</span></a>;
 
 /* ================= Tìm kiếm ================= */
+/** Từ mức phóng này (cỡ một tỉnh) trở lên mới ưu tiên kết quả gần giữa bản đồ. */
+const LOCAL_SEARCH_ZOOM = 9;
 function Search() {
   const s = useApp(), [q, setQ] = useState(''), [hits, setHits] = useState<Poi[] | null>(null), [msg, setMsg] = useState(''), box = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -36,7 +38,7 @@ function Search() {
     let live = true;
     const h = setTimeout(async () => {
       const mine = get().places.filter(p => p.name.toLowerCase().includes(t.toLowerCase())).slice(0, 3).map(p => ({ ...p, detail: 'Đã lưu' }) as Poi);
-      try { const r = await st.provider.search(t, st.camera.center()); if (live) { setHits([...mine, ...r]); setMsg(r.length || mine.length ? '' : 'Không thấy địa điểm nào. Thử tên ngắn hơn hoặc nhập toạ độ.'); } }
+      try { const r = await st.provider.search(t, st.camera.zoom() >= LOCAL_SEARCH_ZOOM ? st.camera.center() : null); if (live) { setHits([...mine, ...r]); setMsg(r.length || mine.length ? '' : 'Không thấy địa điểm nào. Thử tên ngắn hơn hoặc nhập toạ độ.'); } }
       catch { if (live) { setHits(mine); setMsg('Không tìm được lúc này. Kiểm tra mạng rồi thử lại.'); } }
     }, 350);
     return () => { live = false; clearTimeout(h); };

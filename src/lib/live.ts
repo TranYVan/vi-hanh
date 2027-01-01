@@ -1,4 +1,5 @@
 import type { Cat, Leg, LngLat, Poi, Provider, Road } from './types';
+import { rankResults, type Settlement } from './search';
 import { decodePolyline, dist } from './geo';
 import { cached, json } from './net';
 import { RoadIndex } from './roads';
@@ -94,18 +95,28 @@ export async function prefetch(coords: LngLat[], tick: (done: number, total: num
   }
 }
 
+const SETTLEMENT_LAYERS = ['state', 'county', 'city', 'district', 'locality'].map(layer => '&layer=' + layer).join('');
+async function photon(q: string, filter: string): Promise<Settlement[]> {
+  const j = await json(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=10&bbox=102,7,118,23.6${filter}`, undefined, 12000);
+  return j.features.map((f: any) => {
+    const p = f.properties;
+    return {
+      id: `${p.osm_type}${p.osm_id}`, name: p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || q,
+      lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], cat: catOf({ [p.osm_key]: p.osm_value }), placeType: p.osm_value,
+      detail: [p.street, p.district, p.city, p.county, p.state].filter((x, i, a) => x && a.indexOf(x) === i && x !== p.name).slice(0, 3).join(', '),
+    };
+  });
+}
+
 export const live: Provider = {
   name: 'live',
   async search(q, near) {
-    const j = await json(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${near[1].toFixed(3)}&lon=${near[0].toFixed(3)}&limit=10&bbox=102,7,118,23.6`, undefined, 12000);
-    return j.features.map((f: any) => {
-      const p = f.properties;
-      return {
-        id: `${p.osm_type}${p.osm_id}`, name: p.name ?? [p.housenumber, p.street].filter(Boolean).join(' ') ?? q,
-        lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], cat: catOf({ [p.osm_key]: p.osm_value }),
-        detail: [p.street, p.district, p.city, p.county, p.state].filter((x, i, a) => x && a.indexOf(x) === i && x !== p.name).slice(0, 3).join(', '),
-      } as Poi;
-    });
+    const bias = near ? `&lat=${near[1].toFixed(3)}&lon=${near[0].toFixed(3)}` : '';
+    const [settlements, others] = await Promise.all([
+      photon(q, '&countrycode=VN&osm_tag=place' + SETTLEMENT_LAYERS).catch(() => []),
+      photon(q, bias),
+    ]);
+    return rankResults(q, settlements, others).map(({ placeType, ...poi }: Poi & { placeType?: string }) => poi);
   },
   async pois(at, km, cats) {
     // làm tròn tâm về lưới ~1 km và lọc lại bên dưới, để không gọi lại máy chủ sau mỗi vài mét

@@ -47,7 +47,8 @@ export interface Road { coords: LngLat[]; cls: string; speed?: number; dual: boo
 
 export interface Provider {
   name: string;
-  search(q: string, near: LngLat): Promise<Poi[]>;
+  /** `near` là null khi đang xem vùng rộng, lúc đó không ưu tiên kết quả gần. */
+  search(q: string, near: LngLat | null): Promise<Poi[]>;
   pois(at: LngLat, km: number, cats: Cat[]): Promise<Poi[]>;
   roads(at: LngLat): Promise<import('./roads').RoadIndex>;
   route(a: LngLat, b: LngLat): Promise<Leg>;
