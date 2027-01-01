@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Vi Hành</string>
+    <string name="title_activity_main">Vi Hành</string>
+    <string name="package_name">vn.vihanh.app</string>
+    <string name="custom_url_scheme">vn.vihanh.app</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Ghi hành trình</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_track</string>
+    <string name="capacitor_background_geolocation_notification_color">#D7263D</string>
+</resources>
