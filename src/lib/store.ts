@@ -6,6 +6,7 @@ import { dist, fmtKm, type Pt } from './geo';
 import { Guard, type RoadState } from './roads';
 import { alertUser, simulate, watchGps } from './native';
 import { appendFix, toTrack, type Rec } from './recording';
+import { dropDuplicates, pickAnnouncement } from './radar';
 
 export type Tab = 'map' | 'trips' | 'places' | 'recap';
 export type BaseMap = 'road' | 'terrain' | 'sat';
@@ -120,31 +121,31 @@ export async function setSettings(p: Partial<Settings>) {
 }
 
 /* ---------- Radar ---------- */
-const told = new Set<string>();
-let radarSeq = 0;
-export async function scan(at: LngLat, announce: boolean) {
+const ANNOUNCE_INTERVAL_MS = 60000;
+let told: Poi[] = [], lastAnnounced = -Infinity, radarSeq = 0;
+export async function scan(at: LngLat) {
   const { radarKm, radarCats } = S.settings, seq = ++radarSeq;
   if (!radarCats.length) { set({ radar: [], radarAt: at, radarErr: '' }); return; }
   set({ radarBusy: true, radarAt: at, radarErr: '' });
   try {
-    const list = await provider.pois(at, radarKm, radarCats);
+    const list = dropDuplicates(await provider.pois(at, radarKm, radarCats));
     if (seq !== radarSeq) return;
     const mine: Poi[] = S.places.filter(p => radarCats.includes(p.cat) && dist(at, [p.lng, p.lat]) <= radarKm * 1000)
       .map(p => ({ id: 'me' + p.id, name: p.name, cat: p.cat, lat: p.lat, lng: p.lng, score: 20 + p.rating, detail: p.status === 'been' ? `Bạn đã ghé${p.rating ? `, chấm ${p.rating}/5` : ''}` : 'Bạn đã lưu để ghé' }));
     const rank = (p: Poi) => (p.score ?? 0) - dist(at, [p.lng, p.lat]) / (radarKm * 250);
     const radar = [...mine, ...list.filter(p => !mine.some(m => dist([m.lng, m.lat], [p.lng, p.lat]) < 40))].sort((a, b) => rank(b) - rank(a)).slice(0, 80);
     set({ radar, radarBusy: false });
-    if (announce) {
-      // mỗi lần quét chỉ báo một điểm, để không át cảnh báo tốc độ
-      const top = radar.find(p => !told.has(p.id) && (p.score ?? 0) >= 2);
-      if (top) {
-        told.add(top.id);
-        const title = `${poiLabel(top)}: ${top.name}`, body = `Cách ${fmtKm(dist(at, [top.lng, top.lat]) / 1000)}${top.detail ? `. ${top.detail}` : ''}`;
-        notify({ kind: 'radar', title, body, at: [top.lng, top.lat] }, 9000);
-        alertUser(title, body.split('. ')[0], S.settings.voice, 'normal');
-      }
-    }
   } catch { if (seq === radarSeq) set({ radarBusy: false, radarErr: 'Không tải được địa điểm quanh đây. Kiểm tra mạng rồi quét lại.' }); }
+}
+
+function announceNearby(fix: Fix) {
+  if (fix.t - lastAnnounced < ANNOUNCE_INTERVAL_MS) return;
+  const poi = pickAnnouncement(S.radar, fix, told);
+  if (!poi) return;
+  told.push(poi); lastAnnounced = fix.t;
+  const title = `${poiLabel(poi)}: ${poi.name}`, distance = `Cách ${fmtKm(dist([fix.lng, fix.lat], [poi.lng, poi.lat]) / 1000)}`;
+  notify({ kind: 'radar', title, body: [distance, poi.detail].filter(Boolean).join('. '), at: [poi.lng, poi.lat] }, 9000);
+  alertUser(title, distance, S.settings.voice, 'normal');
 }
 
 /* ---------- Ghi hành trình ---------- */
@@ -181,9 +182,12 @@ async function onFix(f: Fix) {
       }
     }).catch(() => { /* mất sóng thì nghỉ 30 giây, không gọi dồn máy chủ */ roadRetry = Date.now() + 30000; set({ roadErr: true }); }).finally(() => { roadBusy = false; });
   }
-  if (S.settings.radarOn && (!lastScan || (dist(lastScan.p, p) > S.settings.radarKm * 250 && f.t - lastScan.t > 60000))) { lastScan = { p, t: f.t }; scan(p, true); }
+  if (S.settings.radarOn) {
+    if (!lastScan || (dist(lastScan.p, p) > S.settings.radarKm * 250 && f.t - lastScan.t > 60000)) { lastScan = { p, t: f.t }; scan(p); }
+    announceNearby(f);
+  }
 }
-function reset() { stopWatch?.(); stopWatch = null; guard.state = null; guard.vehicle = S.settings.vehicle; lastScan = null; roadRetry = 0; }
+function reset() { stopWatch?.(); stopWatch = null; guard.state = null; guard.vehicle = S.settings.vehicle; lastScan = null; lastAnnounced = -Infinity; roadRetry = 0; }
 
 const bad = (m: string) => {
   if (provider.name === 'pack') { // bản dùng thử chạy trong khung không có quyền vị trí
@@ -199,12 +203,12 @@ export async function locate() {
   if (S.fix) camera.fly([S.fix.lng, S.fix.lat], 14);
 }
 export async function startRec() {
-  reset(); told.clear();
+  reset(); told = [];
   set({ rec: { on: true, paused: false, sim: false, start: Date.now(), pts: [], km: 0 }, follow: true, tab: 'map', sel: null });
   stopWatch = await watchGps(onFix, bad);
 }
 export function startSim(coords: LngLat[]) {
-  reset(); told.clear();
+  reset(); told = [];
   set({ rec: { on: true, paused: false, sim: true, start: Date.now(), pts: [], km: 0 }, follow: true, tab: 'map', sel: null, editing: null, picking: false, focusTrack: null });
   camera.fly(coords[0], 14);
   stopWatch = simulate(coords, onFix, () => { stopWatch = null; notify({ kind: 'info', title: 'Đã tới nơi', body: 'Bấm Kết thúc để lưu lại hành trình.' }); }, () => S.rec.paused);

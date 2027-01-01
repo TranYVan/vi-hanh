@@ -83,7 +83,7 @@ function Tools() {
       <label className="rng">Bán kính <b>{c.radarKm} km</b><input id="radar-km" type="range" min="1" max="15" value={c.radarKm} onChange={e => st.setSettings({ radarKm: +e.target.value })} /></label>
       <CatPick value={c.radarCats} onChange={radarCats => st.setSettings({ radarCats })} />
       <label className="sw"><input type="checkbox" checked={c.radarOn} onChange={e => st.setSettings({ radarOn: e.target.checked })} /><span>Tự báo khi đang chạy</span></label>
-      <div className="row"><Btn kind="pri" i="radar" disabled={s.radarBusy} onClick={() => { const at = s.fix ? [s.fix.lng, s.fix.lat] as LngLat : st.camera.center(); st.scan(at, false); set({ tab: 'map', sel: null, radarOpen: true }); setOpen(''); }}>{s.radarBusy ? 'Đang quét…' : s.fix ? 'Quét quanh tôi' : 'Quét giữa bản đồ'}</Btn>
+      <div className="row"><Btn kind="pri" i="radar" disabled={s.radarBusy} onClick={() => { const at = s.fix ? [s.fix.lng, s.fix.lat] as LngLat : st.camera.center(); st.scan(at); set({ tab: 'map', sel: null, radarOpen: true }); setOpen(''); }}>{s.radarBusy ? 'Đang quét…' : s.fix ? 'Quét quanh tôi' : 'Quét giữa bản đồ'}</Btn>
         {s.radarAt && <Btn onClick={() => { set({ radarAt: null, radar: [] }); setOpen(''); }}>Tắt</Btn>}</div>
     </div>}
   </div>;
