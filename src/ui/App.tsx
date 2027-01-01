@@ -9,6 +9,7 @@ import * as sh from '../lib/share';
 import { copy, isNative, saveFile, shareLink } from '../lib/native';
 import { prefetch } from '../lib/live';
 import { inRange, renderRecap, stats } from '../lib/recap';
+import { isRealRide } from '../lib/recording';
 import { Icon } from './icons';
 
 const day = (t: number) => new Date(t).toLocaleDateString('vi-VN');
@@ -239,7 +240,8 @@ function Recap({ pack }: { pack: Pack | null }) {
   const s = useApp(), now = Date.now(), t = s.tracks.find(x => x.id === s.focusTrack);
   const [from, setFrom] = useState(iso(now - 30 * 864e5)), [to, setTo] = useState(iso(now)), [title, setTitle] = useState('Nhật ký phượt'), [make, setMake] = useState(false), file = useRef<HTMLInputElement>(null);
   const a = new Date(from + 'T00:00').getTime(), b = new Date(to + 'T23:59:59').getTime();
-  const r = useMemo(() => inRange(s.tracks, s.places, a, b), [s.tracks, s.places, a, b]), k = useMemo(() => stats(r.tracks, r.places), [r]);
+  const r = useMemo(() => inRange(s.tracks, s.places, a, b), [s.tracks, s.places, a, b]);
+  const rides = useMemo(() => r.tracks.filter(isRealRide), [r]), k = useMemo(() => stats(rides, r.places), [rides, r]);
   const quick = (d0: Date) => { setFrom(iso(+d0)); setTo(iso(now)); }, d = new Date();
   if (t) return <section className="panel" aria-label="Hành trình">
     <header><IconBtn i="back" label="Về recap" onClick={() => set({ focusTrack: null })} /><input className="title" id="track-name" aria-label="Tên hành trình" value={t.name} onChange={e => st.saveTrack({ ...t, name: e.target.value })} /><IconBtn i="share" label="Chia sẻ hành trình" onClick={() => set({ share: { title: t.name, track: t } })} /></header>
@@ -250,13 +252,14 @@ function Recap({ pack }: { pack: Pack | null }) {
     <header><h2>Recap</h2><Btn onClick={() => file.current!.click()} i="plus">Nhập GPX</Btn><input ref={file} hidden type="file" accept=".gpx,application/gpx+xml" multiple onChange={async e => { const fs = [...e.target.files ?? []]; e.target.value = ''; for (const f of fs) try { const g = sh.fromGpx(await f.text(), f.name.replace(/\.gpx$/i, '')); await st.saveTrack({ id: st.uid(), ...g }); st.notify({ kind: 'info', title: `Đã nhập ${g.name}`, body: `${fmtKm(g.km)}, ngày ${day(g.start)}` }); } catch (x: any) { st.notify({ kind: 'bad', title: `Không nhập được ${f.name}`, body: x.message }); } }} /></header>
     <div className="seg"><button onClick={() => quick(new Date(d.getFullYear(), d.getMonth(), 1))}>Tháng này</button><button onClick={() => quick(new Date(+d - 90 * 864e5))}>3 tháng</button><button onClick={() => quick(new Date(d.getFullYear(), 0, 1))}>Năm nay</button></div>
     <div className="two"><label>Từ ngày<input id="rc-from" type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} /></label><label>Đến ngày<input id="rc-to" type="date" value={to} min={from} onChange={e => e.target.value && setTo(e.target.value)} /></label></div>
-    {r.tracks.length ? <>
+    {rides.length ? <>
       <div className="mile"><div><small>ĐÃ ĐI</small><b>{Math.round(k.km).toLocaleString('vi-VN')}</b><span>km</span></div><dl><div><dt>Ngày trên đường</dt><dd>{k.days}</dd></div><div><dt>Hành trình</dt><dd>{k.trips}</dd></div><div><dt>Điểm đã ghé</dt><dd>{k.places}</dd></div>{k.high != null && <div><dt>Cao nhất</dt><dd>{Math.round(k.high).toLocaleString('vi-VN')} m</dd></div>}</dl></div>
       <label>Tên video<input id="rc-title" value={title} maxLength={40} onChange={e => setTitle(e.target.value)} /></label>
       <Btn kind="pri big" i="film" onClick={() => setMake(true)}>Tạo video recap</Btn>
-      <ul className="list">{r.tracks.map(x => <li key={x.id}><button onClick={() => { set({ focusTrack: x.id }); st.camera.fit(x.pts); }}><span className="bar" style={{ background: '#d7263d' }} /><span><b>{x.name}</b><small>{day(x.start)} · {fmtKm(x.km)}{x.sample ? ' · mẫu' : x.source === 'sim' ? ' · chạy thử' : x.source === 'gpx' ? ' · nhập từ GPX' : ''}</small></span></button></li>)}</ul>
     </> : <p className="empty">Không có hành trình nào trong khoảng này. Bấm Ghi để lưu chuyến mới, hoặc nhập file GPX của chuyến cũ.</p>}
-    {make && <VideoDialog close={() => setMake(false)} run={(shape, base, on, sig) => renderRecap({ title: title.trim() || 'Nhật ký phượt', from: a, to: b, ...r, shape, base, pack, seconds: 24, fps: (window as any).__fps }, on, sig)} name={slug(title)} />}
+    {!!r.tracks.length && <ul className="list">{r.tracks.map(x => <li key={x.id}><button onClick={() => { set({ focusTrack: x.id }); st.camera.fit(x.pts); }}><span className="bar" style={{ background: '#d7263d' }} /><span><b>{x.name}</b><small>{day(x.start)} · {fmtKm(x.km)}{x.sample ? ' · mẫu' : x.source === 'sim' ? ' · chạy thử' : x.source === 'gpx' ? ' · nhập từ GPX' : ''}</small></span></button></li>)}</ul>}
+    {rides.length < r.tracks.length && <p className="hint">Hành trình chạy thử không được tính vào thống kê và video.</p>}
+    {make && <VideoDialog close={() => setMake(false)} run={(shape, base, on, sig) => renderRecap({ title: title.trim() || 'Nhật ký phượt', from: a, to: b, tracks: rides, places: r.places, shape, base, pack, seconds: 24, fps: (window as any).__fps }, on, sig)} name={slug(title)} />}
   </section>;
 }
 function VideoDialog({ close, run, name }: { close: () => void; name: string; run: (s: 'tall' | 'wide', b: st.BaseMap, on: (p: number, c: HTMLCanvasElement) => void, sig: AbortSignal) => ReturnType<typeof renderRecap> }) {
@@ -319,7 +322,7 @@ function SettingsDialog({ close }: { close: () => void }) {
 const TABS: [Tab, string, string][] = [['map', 'Bản đồ', 'map'], ['trips', 'Chuyến đi', 'route'], ['places', 'Địa điểm', 'pin'], ['recap', 'Recap', 'film']];
 export default function App({ pack }: { pack: Pack | null }) {
   const s = useApp(), [cfg, setCfg] = useState(false);
-  const go = (tab: Tab) => { set({ tab, sel: null, picking: false, ...(tab !== 'trips' ? { editing: null } : {}), ...(tab !== 'recap' ? { focusTrack: null } : {}) }); setTimeout(() => { const n = get(); if (tab === 'recap' && n.tracks.length) st.camera.fit(n.tracks.flatMap(t => t.pts)); if (tab === 'trips' && n.trips.length) st.camera.fit(n.trips.flatMap(sh.tripCoords)); }, 60); };
+  const go = (tab: Tab) => { set({ tab, sel: null, picking: false, ...(tab !== 'trips' ? { editing: null } : {}), ...(tab !== 'recap' ? { focusTrack: null } : {}) }); setTimeout(() => { const n = get(); if (tab === 'recap') st.camera.fit(n.tracks.filter(isRealRide).flatMap(t => t.pts)); if (tab === 'trips' && n.trips.length) st.camera.fit(n.trips.flatMap(sh.tripCoords)); }, 60); };
   return <div className={'app t-' + s.tab + (s.rec.on || s.fix ? ' live' : '')}>
     <MapView pack={pack} />
     <div className="top"><Search /><IconBtn i="gear" label="Cài đặt cảnh báo" onClick={() => setCfg(true)} /></div>

@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Pack } from '../lib/pack';
 import type { LngLat, Poi } from '../lib/types';
 import { bbox, circle } from '../lib/geo';
-import { segments } from '../lib/recording';
+import { isRealRide, segments } from '../lib/recording';
 import { addStop, camera, get, notify, set, subscribe, type State } from '../lib/store';
 import { buildStyle, fallbackStyle, fc } from './style';
 import { provideImages } from './images';
@@ -24,7 +24,7 @@ const LAYERS: Record<string, { deps: (s: State) => any[]; data: (s: State) => an
   },
   'x-tracks': {
     deps: s => [s.tracks, s.focusTrack, s.tab],
-    data: s => s.tab === 'recap' ? s.tracks.filter(t => !s.focusTrack || t.id === s.focusTrack).flatMap(t => segments(t).map(segment => ln(segment, { c: '#d7263d' }))) : [],
+    data: s => s.tab === 'recap' ? s.tracks.filter(t => s.focusTrack ? t.id === s.focusTrack : isRealRide(t)).flatMap(t => segments(t).map(segment => ln(segment, { c: '#d7263d' }))) : [],
   },
   'x-places': {
     deps: s => [s.places],

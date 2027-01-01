@@ -40,3 +40,5 @@ export function segments({ pts, breaks = [] }: { pts: TrackPt[]; breaks?: number
   const bounds = [0, ...breaks, pts.length];
   return bounds.slice(1).map((end, i) => pts.slice(bounds[i], end)).filter(segment => segment.length > 1);
 }
+
+export const isRealRide = (track: Track) => track.source !== 'sim';
