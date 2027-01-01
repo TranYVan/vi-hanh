@@ -33,6 +33,8 @@ export interface Trip { id: string; name: string; color: string; stops: Stop[]; 
 export type TrackPt = [number, number, number, number | null, number | null];
 export interface Track {
   id: string; name: string; start: number; end: number; pts: TrackPt[]; km: number;
+  /** Vị trí trong `pts` của những điểm không nối với điểm ngay trước nó. */
+  breaks?: number[];
   source: 'gps' | 'gpx' | 'sim'; sample?: boolean;
 }
 

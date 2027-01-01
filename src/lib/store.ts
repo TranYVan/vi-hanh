@@ -1,14 +1,14 @@
 import { useSyncExternalStore } from 'react';
-import type { Fix, LngLat, Place, Poi, Provider, Settings, Stop, Track, TrackPt, Trip } from './types';
+import type { Fix, LngLat, Place, Poi, Provider, Settings, Stop, Track, Trip } from './types';
 import { poiLabel } from './types';
 import * as db from './db';
 import { dist, fmtKm, type Pt } from './geo';
 import { Guard, type RoadState } from './roads';
 import { alertUser, simulate, watchGps } from './native';
+import { appendFix, toTrack, type Rec } from './recording';
 
 export type Tab = 'map' | 'trips' | 'places' | 'recap';
 export type BaseMap = 'road' | 'terrain' | 'sat';
-export interface Rec { on: boolean; paused: boolean; sim: boolean; start: number; pts: TrackPt[]; km: number }
 export interface Notice { id: number; kind: 'zone' | 'limit' | 'over' | 'radar' | 'info' | 'bad'; title: string; body?: string; at?: LngLat }
 
 export interface State {
@@ -151,17 +151,17 @@ export async function scan(at: LngLat, announce: boolean) {
 const guard = new Guard();
 let stopWatch: (() => void) | null = null, lastScan: { p: LngLat; t: number } | null = null, roadBusy = false, roadRetry = 0;
 
+const saveDraft = () => db.kvPut('live', S.rec).catch(warnNotSaved);
+
 async function onFix(f: Fix) {
   if (f.acc > 60) return;
   const r = S.rec;
   if (f.speed == null && S.fix && f.t > S.fix.t) f = { ...f, speed: Math.min(60, dist([S.fix.lng, S.fix.lat], [f.lng, f.lat]) / ((f.t - S.fix.t) / 1000)) };
   if (r.on && !r.paused) {
-    const l = r.pts[r.pts.length - 1], d = l ? dist(l, [f.lng, f.lat]) : 0, dt = l ? (f.t - l[2]) / 1000 : 1;
-    // bỏ điểm đứng yên và điểm nhảy vô lý (trên 200 km/h)
-    if (!l || (d >= 8 && dt > 0 && d / dt < 56)) {
-      const pts = [...r.pts, [f.lng, f.lat, f.t, f.ele, f.speed] as TrackPt];
-      set({ rec: { ...r, pts, km: r.km + d / 1000 } });
-      if (!r.sim && pts.length % 10 === 0) db.kvPut('live', S.rec);
+    const rec = appendFix(r, f);
+    if (rec !== r) {
+      set({ rec });
+      if (!rec.sim && rec.pts.length % 10 === 0) saveDraft();
     }
   }
   set({ fix: f });
@@ -211,18 +211,27 @@ export function startSim(coords: LngLat[]) {
 }
 export async function pauseRec() {
   const paused = !S.rec.paused;
-  set({ rec: { ...S.rec, paused } });
+  set({ rec: { ...S.rec, paused, resumed: !paused } });
   if (!paused && !stopWatch && !S.rec.sim) stopWatch = await watchGps(onFix, bad);
 }
+let ending = false;
 export async function endRec(save: boolean) {
-  const r = S.rec;
-  reset(); await db.kvDel('live');
-  set({ rec: { ...r, on: false, pts: [], km: 0 }, road: null, follow: false, fix: r.sim ? null : S.fix, radar: [], radarAt: null });
-  if (!save) return;
-  if (r.pts.length < 2) { notify({ kind: 'info', title: 'Chưa có đường để lưu', body: 'Hành trình cần ít nhất vài chục mét di chuyển.' }); return; }
-  const t: Track = { id: uid(), name: `${r.sim ? 'Chạy thử' : 'Hành trình'} ${new Date(r.start).toLocaleDateString('vi-VN')}`, start: r.pts[0][2], end: r.pts[r.pts.length - 1][2], pts: r.pts, km: r.km, source: r.sim ? 'sim' : 'gps' };
-  await saveTrack(t);
-  set({ tab: 'recap', focusTrack: t.id });
+  if (ending) return;
+  ending = true;
+  try { await finishRecording(save); } finally { ending = false; }
+}
+async function finishRecording(save: boolean) {
+  const r = S.rec, track = save && r.pts.length > 1 ? toTrack(r) : null;
+  reset();
+  if (track) {
+    // bản nháp chỉ được xoá sau khi hành trình đã nằm an toàn trên máy
+    try { await db.put('tracks', track); }
+    catch { set({ rec: { ...r, paused: true } }); warnNotSaved(); return; }
+  }
+  await db.kvDel('live').catch(() => {});
+  set({ rec: { ...r, on: false, pts: [], breaks: undefined, km: 0 }, road: null, follow: false, fix: r.sim ? null : S.fix, radar: [], radarAt: null });
+  if (track) set({ tracks: [...S.tracks.filter(t => t.id !== track.id), track], tab: 'recap', focusTrack: track.id });
+  else if (save) notify({ kind: 'info', title: 'Chưa có đường để lưu', body: 'Hành trình cần ít nhất vài chục mét di chuyển.' });
 }
 export async function saveTrack(t: Track) { set({ tracks: S.tracks.some(x => x.id === t.id) ? S.tracks.map(x => x.id === t.id ? t : x) : [...S.tracks, t] }); await persist('tracks', t); }
 export async function removeTrack(id: string) { set({ tracks: S.tracks.filter(t => t.id !== id), focusTrack: null }); await db.del('tracks', id); }

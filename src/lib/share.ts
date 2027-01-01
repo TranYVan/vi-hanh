@@ -1,6 +1,7 @@
 import type { LngLat, Place, Track, Trip } from './types';
 import { CATS } from './types';
-import { bbox, dist, type Pt } from './geo';
+import { bbox, dist, measure, type Pt } from './geo';
+import { segments } from './recording';
 
 const ll = (p: { lat: number; lng: number }) => `${+p.lat.toFixed(6)},${+p.lng.toFixed(6)}`;
 
@@ -48,27 +49,31 @@ export function toKml(title: string, x: { trips?: Trip[]; tracks?: Track[]; plac
     ...(x.trips ?? []).map(t => `<Folder><name>${esc(t.name)}</name>`
       + t.legs.map((l, i) => l.coords.length > 1 ? path(`${t.stops[i].name} → ${t.stops[i + 1].name}`, l.coords, t.color) : '').join('')
       + t.stops.map((s, i) => mark(`${i + 1}. ${s.name}`, s, s.note, t.color)).join('') + '</Folder>'),
-    ...(x.tracks ?? []).map(t => path(t.name, t.pts, '#d7263d')),
+    ...(x.tracks ?? []).flatMap(t => segments(t).map(segment => path(t.name, segment, '#d7263d'))),
     ...(x.places ?? []).map(p => mark(p.name, p, [CATS[p.cat].label, p.status === 'been' ? 'Đã trải nghiệm' : 'Dự định', p.note].filter(Boolean).join('. '), CATS[p.cat].color)),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(title)}</name>${body.join('')}</Document></kml>`;
 }
 export function toGpx(t: Track): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Vi Hanh" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(t.name)}</name><trkseg>`
-    + t.pts.map(p => `<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}">${p[3] != null ? `<ele>${p[3].toFixed(1)}</ele>` : ''}<time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('') + '</trkseg></trk></gpx>';
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Vi Hanh" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(t.name)}</name>`
+    + segments(t).map(segment => '<trkseg>' + segment.map(p => `<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}">${p[3] != null ? `<ele>${p[3].toFixed(1)}</ele>` : ''}<time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('') + '</trkseg>').join('') + '</trk></gpx>';
 }
 /** Đọc GPX từ Strava, Garmin, Google Takeout… để đưa chuyến cũ vào recap. */
 export function fromGpx(xml: string, fallback: string): Omit<Track, 'id'> {
   const d = new DOMParser().parseFromString(xml, 'application/xml');
   if (d.querySelector('parsererror')) throw new Error('File GPX không đọc được');
-  const pts = [...d.querySelectorAll('trkpt')].map(e => {
-    const t = Date.parse(e.querySelector('time')?.textContent ?? ''), h = parseFloat(e.querySelector('ele')?.textContent ?? '');
-    return [parseFloat(e.getAttribute('lon')!), parseFloat(e.getAttribute('lat')!), t, isNaN(h) ? null : h, null] as Track['pts'][number];
-  }).filter(p => isFinite(p[0]) && isFinite(p[1]));
+  const pts: Track['pts'] = [], breaks: number[] = [];
+  for (const segment of d.querySelectorAll('trkseg')) {
+    const segmentPts = [...segment.querySelectorAll('trkpt')].map(e => {
+      const t = Date.parse(e.querySelector('time')?.textContent ?? ''), h = parseFloat(e.querySelector('ele')?.textContent ?? '');
+      return [parseFloat(e.getAttribute('lon')!), parseFloat(e.getAttribute('lat')!), t, isNaN(h) ? null : h, null] as Track['pts'][number];
+    }).filter(p => isFinite(p[0]) && isFinite(p[1]));
+    if (pts.length && segmentPts.length) breaks.push(pts.length);
+    pts.push(...segmentPts);
+  }
   if (pts.length < 2) throw new Error('File GPX không có đường đi nào');
   if (pts.some(p => isNaN(p[2]))) throw new Error('File GPX thiếu thời gian nên không biết chuyến đi ngày nào');
-  let m = 0;
-  for (let i = 1; i < pts.length; i++) m += dist(pts[i - 1], pts[i]);
-  return { name: d.querySelector('trk > name, metadata > name')?.textContent?.trim() || fallback, start: pts[0][2], end: pts[pts.length - 1][2], pts, km: m / 1000, source: 'gpx' };
+  const m = measure(pts, breaks);
+  return { name: d.querySelector('trk > name, metadata > name')?.textContent?.trim() || fallback, start: pts[0][2], end: pts[pts.length - 1][2], pts, breaks, km: m[m.length - 1] / 1000, source: 'gpx' };
 }
 export const tripCoords = (t: Trip): LngLat[] => t.legs.length ? t.legs.flatMap(l => l.coords) : t.stops.map(s => [s.lng, s.lat]);

@@ -17,7 +17,7 @@ export function stats(tracks: Track[], places: Place[]): Stats {
     days.add(day(p[2]));
     if (p[3] != null && (high == null || p[3] > high)) high = p[3];
     // chỉ tính lúc đang chạy, bỏ quãng nghỉ trên 5 phút
-    if (i) { const d = p[2] - t.pts[i - 1][2]; if (d < 300000) ms += d; }
+    if (i && !t.breaks?.includes(i)) { const d = p[2] - t.pts[i - 1][2]; if (d < 300000) ms += d; }
   }
   return { km: tracks.reduce((s, t) => s + t.km, 0), days: days.size, trips: tracks.length, places: places.length, hours: ms / 36e5, high, longest: tracks.reduce<Track | null>((a, t) => !a || t.km > a.km ? t : a, null) };
 }
@@ -62,7 +62,7 @@ export async function renderRecap(o: RecapOpts, progress: (p: number, frame: HTM
     for (const p of o.places) if (p.photos[0]) try { photos.set(p.id, await createImageBitmap(p.photos[0])); } catch { /* ảnh hỏng */ }
     const S = stats(o.tracks, o.places);
     const runs = o.tracks.map(t => {
-      const m = measure(t.pts), total = m[m.length - 1];
+      const m = measure(t.pts, t.breaks), total = m[m.length - 1];
       // địa điểm đã ghé hiện lên khi xe chạy ngang qua
       const near = o.places.map(p => { let b = Infinity, at = 0; t.pts.forEach((q, i) => { const d = dist(q, [p.lng, p.lat]); if (d < b) { b = d; at = m[i]; } }); return { p, at, d: b }; }).filter(x => x.d < 1500).sort((a, b) => a.at - b.at);
       return { t, m, total, near };
@@ -76,7 +76,7 @@ export async function renderRecap(o: RecapOpts, progress: (p: number, frame: HTM
     const totalF = Math.round((intro + outro + segs.reduce((s, x) => s + x.dur, 0)) * fps);
     let f = 0, km0 = 0;
 
-    const draw = (c: ArrayLike<any>[], upTo: LngLat | null, color: string, width: number) => {
+    const draw = (c: ArrayLike<any>[], upTo: LngLat | null, color: string, width: number, breaks: number[] = []) => {
       const b = map.getBounds(), ex = (b.getEast() - b.getWest()) * 0.35, ey = (b.getNorth() - b.getSouth()) * 0.35;
       const ok = (p: ArrayLike<any>) => p[0] > b.getWest() - ex && p[0] < b.getEast() + ex && p[1] > b.getSouth() - ey && p[1] < b.getNorth() + ey;
       const path = new Path2D(); let pen = false, lx = -99, ly = -99;
@@ -87,7 +87,7 @@ export async function renderRecap(o: RecapOpts, progress: (p: number, frame: HTM
         if (pen && !last && Math.hypot(x - lx, y - ly) < 2) return;
         if (pen) path.lineTo(x, y); else path.moveTo(x, y); pen = true; lx = x; ly = y;
       };
-      for (let i = 0; i < c.length; i += step) to(c[i]);
+      for (let i = 0; i < c.length; i += step) { if (breaks.some(b => b > i - step && b <= i)) pen = false; to(c[i]); }
       if (upTo) to(upTo, true); else if (c.length) to(c[c.length - 1], true);
       g.lineCap = g.lineJoin = 'round';
       g.lineWidth = width + 6; g.strokeStyle = '#ffffff'; g.stroke(path);
@@ -149,8 +149,8 @@ export async function renderRecap(o: RecapOpts, progress: (p: number, frame: HTM
         const k = ease(u / 0.12);
         pose = { center: [mix(start.center[0], c[0], k), mix(start.center[1], c[1], k)], zoom: mix(start.zoom, z, k), pitch: mix(start.pitch, 52, k), bearing: start.bearing + (((br - start.bearing + 540) % 360) - 180) * k };
         await frame(pose, () => {
-          for (let q = 0; q < r; q++) draw(segs[q].t.pts as any, null, '#8e2a38', 5);
-          draw(pts.slice === undefined ? pts : (pts as any).slice(0, here.i + 1), here.p, '#d7263d', 8);
+          for (let q = 0; q < r; q++) draw(segs[q].t.pts as any, null, '#8e2a38', 5, segs[q].t.breaks);
+          draw(pts.slice === undefined ? pts : (pts as any).slice(0, here.i + 1), here.p, '#d7263d', 8, t.breaks);
           const q = map.project(here.p);
           g.beginPath(); g.arc(q.x * 2, q.y * 2, 15, 0, 7); g.fillStyle = '#f7c62f'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#22262a'; g.stroke();
           const alt = t.pts[here.i][3];
@@ -179,7 +179,7 @@ export async function renderRecap(o: RecapOpts, progress: (p: number, frame: HTM
     for (let i = 0, n = Math.round(outro * fps); i < n; i++) {
       const k = ease(i / n / 0.35), a = ease((i / n - 0.3) / 0.15);
       await frame({ center: [mix(s0.center[0], oc.lng, k), mix(s0.center[1], oc.lat, k)], zoom: mix(s0.zoom, oz, k), pitch: mix(s0.pitch, 0, k), bearing: (((s0.bearing + 540) % 360) - 180) * (1 - k) }, () => {
-        for (const x of segs) draw(x.t.pts as any, null, '#d7263d', 6);
+        for (const x of segs) draw(x.t.pts as any, null, '#d7263d', 6, x.t.breaks);
         if (a <= 0) return;
         g.globalAlpha = a;
         const bh = o.shape === 'tall' ? 330 : 210, y = H - bh - 46;

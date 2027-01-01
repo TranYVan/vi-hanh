@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Pack } from '../lib/pack';
 import type { LngLat, Poi } from '../lib/types';
 import { bbox, circle } from '../lib/geo';
+import { segments } from '../lib/recording';
 import { addStop, camera, get, notify, set, subscribe, type State } from '../lib/store';
 import { buildStyle, fallbackStyle, fc } from './style';
 import { provideImages } from './images';
@@ -23,7 +24,7 @@ const LAYERS: Record<string, { deps: (s: State) => any[]; data: (s: State) => an
   },
   'x-tracks': {
     deps: s => [s.tracks, s.focusTrack, s.tab],
-    data: s => s.tab === 'recap' ? s.tracks.filter(t => !s.focusTrack || t.id === s.focusTrack).map(t => ln(t.pts, { c: '#d7263d' })) : [],
+    data: s => s.tab === 'recap' ? s.tracks.filter(t => !s.focusTrack || t.id === s.focusTrack).flatMap(t => segments(t).map(segment => ln(segment, { c: '#d7263d' }))) : [],
   },
   'x-places': {
     deps: s => [s.places],
@@ -37,7 +38,7 @@ const LAYERS: Record<string, { deps: (s: State) => any[]; data: (s: State) => an
     deps: s => [s.radarAt, s.settings.radarKm],
     data: s => s.radarAt ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(s.radarAt, s.settings.radarKm)] } }] : [],
   },
-  'x-rec': { deps: s => [s.rec.pts], data: s => s.rec.pts.length > 1 ? [ln(s.rec.pts)] : [] },
+  'x-rec': { deps: s => [s.rec.pts], data: s => segments(s.rec).map(segment => ln(segment)) },
   'x-sel': { deps: s => [s.sel], data: s => s.sel ? [pt([s.sel.lng, s.sel.lat], {})] : [] },
   'x-me': { deps: s => [s.fix], data: s => s.fix ? [pt([s.fix.lng, s.fix.lat], { h: s.fix.heading ?? 0 })] : [] },
 };

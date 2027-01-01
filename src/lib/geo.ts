@@ -72,10 +72,10 @@ export function circle(c: LngLat, km: number, n = 72): LngLat[] {
   }
   return out;
 }
-/** Cộng dồn quãng đường, và nội suy điểm ở mét thứ m. */
-export function measure(c: Pt[]): number[] {
-  const m = [0];
-  for (let i = 1; i < c.length; i++) m.push(m[i - 1] + dist(c[i - 1], c[i]));
+/** Cộng dồn quãng đường (bỏ qua chỗ đứt đoạn), và nội suy điểm ở mét thứ m. */
+export function measure(c: Pt[], breaks: number[] = []): number[] {
+  const m = [0], skipped = new Set(breaks);
+  for (let i = 1; i < c.length; i++) m.push(m[i - 1] + (skipped.has(i) ? 0 : dist(c[i - 1], c[i])));
   return m;
 }
 export function along(c: Pt[], m: number[], at: number): { p: LngLat; i: number } {
