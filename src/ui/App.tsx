@@ -323,7 +323,8 @@ export default function App({ pack }: { pack: Pack | null }) {
   return <div className={'app t-' + s.tab + (s.rec.on || s.fix ? ' live' : '')}>
     <MapView pack={pack} />
     <div className="top"><Search /><IconBtn i="gear" label="Cài đặt cảnh báo" onClick={() => setCfg(true)} /></div>
-    {pack && <p className="demo">Bản dùng thử, chỉ có dữ liệu Hà Giang</p>}
+    {s.storageBlocked ? <p className="demo" role="alert">Trình duyệt đang chặn lưu trữ: dữ liệu sẽ mất khi đóng trang</p>
+      : pack && <p className="demo">Bản dùng thử, chỉ có dữ liệu Hà Giang</p>}
     <Tools /><Notices /><Hud />
     <main>{s.tab === 'map' ? <MapPanel /> : s.tab === 'trips' ? <Trips /> : s.tab === 'places' ? <Places /> : <Recap pack={pack} />}</main>
     <nav aria-label="Mục chính">{TABS.map(([k, l, i], n) => <button key={k} aria-current={s.tab === k ? 'page' : undefined} onClick={() => go(k)} style={{ order: n < 2 ? n : n + 1 }}><Icon n={i} /><span>{l}</span></button>)}

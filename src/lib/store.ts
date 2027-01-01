@@ -12,7 +12,7 @@ export interface Rec { on: boolean; paused: boolean; sim: boolean; start: number
 export interface Notice { id: number; kind: 'zone' | 'limit' | 'over' | 'radar' | 'info' | 'bad'; title: string; body?: string; at?: LngLat }
 
 export interface State {
-  ready: boolean; tab: Tab; base: BaseMap; baseTry: number; three: boolean;
+  ready: boolean; storageBlocked: boolean; tab: Tab; base: BaseMap; baseTry: number; three: boolean;
   places: Place[]; trips: Trip[]; tracks: Track[]; settings: Settings;
   editing: string | null; picking: boolean;
   sel: Poi | null; form: Partial<Place> | null; share: { title: string; trip?: Trip; track?: Track; place?: Place | Poi } | null;
@@ -22,7 +22,7 @@ export interface State {
 }
 const DEF: Settings = { radarOn: true, radarKm: 3, radarCats: ['view', 'food', 'cafe'], zoneAlerts: true, voice: true, vehicle: 'moto' };
 let S: State = {
-  ready: false, tab: 'map', base: 'road', baseTry: 0, three: false, places: [], trips: [], tracks: [], settings: DEF,
+  ready: false, storageBlocked: false, tab: 'map', base: 'road', baseTry: 0, three: false, places: [], trips: [], tracks: [], settings: DEF,
   editing: null, picking: false, sel: null, form: null, share: null, fix: null, follow: false,
   rec: { on: false, paused: false, sim: false, start: 0, pts: [], km: 0 }, road: null, roadErr: false,
   radar: [], radarBusy: false, radarErr: '', radarOpen: false, radarAt: null, notices: [], focusTrack: null, busy: {},
@@ -48,7 +48,7 @@ export function notify(n: Omit<Notice, 'id'>, ms = 6000) {
 
 export async function boot(seed?: () => Promise<Pick<State, 'places' | 'trips' | 'tracks'>>) {
   const [places, trips, tracks, st, live] = await Promise.all([db.all<Place>('places'), db.all<Trip>('trips'), db.all<Track>('tracks'), db.kvGet<Settings>('settings'), db.kvGet<Rec>('live')]);
-  set({ places, trips, tracks, settings: { ...DEF, ...st } });
+  set({ places, trips, tracks, settings: { ...DEF, ...st }, storageBlocked: db.volatile });
   if (seed && !(await db.kvGet('seeded'))) {
     const s = await seed();
     set(s);
@@ -61,15 +61,19 @@ export async function boot(seed?: () => Promise<Pick<State, 'places' | 'trips' |
   set({ ready: true });
 }
 
+/* ---------- Lưu trữ ---------- */
+const warnNotSaved = () => notify({ kind: 'bad', title: 'Chưa lưu được vào máy', body: 'Máy có thể đã đầy. Mở Cài đặt để xuất bản sao lưu, rồi giải phóng bộ nhớ.' }, 12000);
+async function persist(store: 'places' | 'trips' | 'tracks', value: unknown) { try { await db.put(store, value); } catch { warnNotSaved(); } }
+
 /* ---------- Địa điểm ---------- */
-export async function savePlace(p: Place) { set({ places: [...S.places.filter(x => x.id !== p.id), p], form: null }); await db.put('places', p); }
+export async function savePlace(p: Place) { set({ places: [...S.places.filter(x => x.id !== p.id), p], form: null }); await persist('places', p); }
 export async function removePlace(id: string) { set({ places: S.places.filter(p => p.id !== id), form: null }); await db.del('places', id); }
 
 /* ---------- Chuyến đi ---------- */
 const COLORS = ['#d7263d', '#1c5fa8', '#1f7a4d', '#7a3fb0', '#c96a00'];
 export const tripKm = (t: Trip) => t.legs.reduce((s, l) => s + l.km, 0);
 export const tripMin = (t: Trip) => t.legs.reduce((s, l) => s + l.min, 0);
-export async function saveTrip(t: Trip) { set({ trips: S.trips.some(x => x.id === t.id) ? S.trips.map(x => x.id === t.id ? t : x) : [...S.trips, t] }); await db.put('trips', t); }
+export async function saveTrip(t: Trip) { set({ trips: S.trips.some(x => x.id === t.id) ? S.trips.map(x => x.id === t.id ? t : x) : [...S.trips, t] }); await persist('trips', t); }
 export function newTrip() {
   const t: Trip = { id: uid(), name: 'Chuyến mới', color: COLORS[S.trips.length % COLORS.length], stops: [], legs: [], createdAt: Date.now() };
   set({ editing: t.id, picking: true, tab: 'trips', sel: null });
@@ -220,5 +224,5 @@ export async function endRec(save: boolean) {
   await saveTrack(t);
   set({ tab: 'recap', focusTrack: t.id });
 }
-export async function saveTrack(t: Track) { set({ tracks: S.tracks.some(x => x.id === t.id) ? S.tracks.map(x => x.id === t.id ? t : x) : [...S.tracks, t] }); await db.put('tracks', t); }
+export async function saveTrack(t: Track) { set({ tracks: S.tracks.some(x => x.id === t.id) ? S.tracks.map(x => x.id === t.id ? t : x) : [...S.tracks, t] }); await persist('tracks', t); }
 export async function removeTrack(id: string) { set({ tracks: S.tracks.filter(t => t.id !== id), focusTrack: null }); await db.del('tracks', id); }
