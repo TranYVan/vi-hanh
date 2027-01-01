@@ -1,6 +1,6 @@
 # Checklist Vi Hành
 
-Cập nhật: 31/12/2026. Làm từ trên xuống. Mục nào có "Xong khi" thì chỉ đánh dấu khi đạt đúng điều đó.
+Cập nhật: 01/01/2027. Làm từ trên xuống. Mục nào có "Xong khi" thì chỉ đánh dấu khi đạt đúng điều đó.
 
 ## Hiện trạng so với yêu cầu ban đầu
 
@@ -9,13 +9,13 @@ Cập nhật: 31/12/2026. Làm từ trên xuống. Mục nào có "Xong khi" th�
 | Yêu cầu | Hiện trạng | Còn thiếu |
 |---|---|---|
 | Web, Android, iOS | Web chạy được | Android và iOS mới có khung dự án, chưa đóng gói trên máy này |
-| Tìm địa điểm | Một phần | Gõ "dong van" khi vừa mở app ra Quảng Trị, Huế, không ra Đồng Văn (Hà Giang) |
+| Tìm địa điểm | Được | |
 | Bản đồ đường bộ, địa hình, vệ tinh | Được, có cả 3D | |
 | Radar quán ngon, điểm đẹp | Một phần | Không biết quán nào ngon, chỉ xếp theo mức đầy đủ thông tin |
 | Báo khu dân cư, tốc độ tối đa | Chạy được khi giả lập | Chưa thử ngoài đường |
 | Vẽ, lập bản đồ, nối chặng | Một phần | Chưa kéo được điểm, chưa chèn điểm vào giữa, chưa vẽ tự do |
 | Địa điểm 7 loại, đã đi và dự định | Được | |
-| Recap ra video | Được, MP4 24 giây | Tính lẫn cả hành trình "Chạy thử"; chưa đo trên điện thoại |
+| Recap ra video | Được, MP4 24 giây | Chưa đo trên điện thoại |
 | Chia sẻ qua Google Maps | Được | Chuyến trên 11 điểm bị cắt thành nhiều link |
 | Chia sẻ qua Google Earth | Một phần | Link chỉ mở đúng vùng, đường đi phải gửi bằng file KML |
 
@@ -27,30 +27,28 @@ Cập nhật: 31/12/2026. Làm từ trên xuống. Mục nào có "Xong khi" th�
 
 ## Giai đoạn 0 - Nền móng
 
-- [ ] Tạo git repo và commit bản hiện tại. Thư mục chưa có git, sửa hỏng là không quay lại được. Thêm `.idea` vào `.gitignore` trước.
+- [x] Tạo git repo và commit bản hiện tại.
 - [ ] Cài Android Studio (SDK 37) và Xcode. Máy này chưa có cả hai.
-- [ ] Sửa `test/e2e.mjs` và `test/live.mjs` để chạy trên Mac: đang ghi cứng `/usr/bin/google-chrome`.
-- [ ] Cho hai file đó kiểm tra kết quả thật. Hiện chúng chỉ in ra màn hình, kết quả sai vẫn báo thành công.
-- [ ] Thêm lệnh `test:e2e` vào `package.json`.
-
-Xong khi: `npm test` và `npm run test:e2e` đều chạy trên máy này, và mã nguồn đã nằm trong git.
+- [x] `test/e2e.mjs` và `test/live.mjs` chạy được trên Mac.
+- [x] Hai file đó báo thất bại khi kết quả sai.
+- [x] Có lệnh `npm run test:e2e`.
+- [ ] Cài trình duyệt để chạy kiểm tra giao diện: `npx playwright-core install chromium`.
 
 ## Giai đoạn 1 - Sửa lỗi và chống mất dữ liệu
 
 Làm trước khi đi thử, để chuyến đi thử không bị mất dữ liệu.
 
-- [ ] **Kết thúc hành trình:** `endRec` xoá bản nháp trước khi lưu bản chính. Lưu lỗi là mất cả hành trình. Đổi thứ tự: lưu xong mới xoá.
-- [ ] **Xoá nhầm:** xoá địa điểm và xoá hành trình không hỏi lại (xoá chuyến đi thì có).
-- [ ] **Sao lưu:** thêm xuất và nhập toàn bộ dữ liệu ra một file, gồm cả ảnh.
-- [ ] **Nơi lưu trên điện thoại:** dữ liệu đang nằm trong IndexedDB, hệ điều hành có thể tự xoá khi máy đầy. Chuyển sang SQLite cho Android và iOS. Trên web thì gọi `navigator.storage.persist()`.
-- [ ] **Báo khi không lưu được:** `db.ts` có cờ `volatile` khi trình duyệt chặn lưu trữ nhưng giao diện không dùng tới, người dùng không biết là dữ liệu sẽ mất.
-- [ ] **Recap sai số liệu:** loại hành trình "Chạy thử" khỏi thống kê và video.
-- [ ] **Giọng đọc đè nhau:** radar báo quán sẽ cắt ngang câu cảnh báo tốc độ đang đọc. Cảnh báo tốc độ phải được ưu tiên.
-- [ ] **Tạm dừng rồi tiếp tục:** nếu xe di chuyển lúc tạm dừng, app nối thẳng hai điểm và cộng quãng đó vào số km.
-- [ ] **Radar báo quá xa và trùng:** khi chạy thử, app báo quán cách 2,9 km và báo một quán hai lần vì dữ liệu trùng. Chỉ tự báo quán ở gần phía trước, và gộp điểm trùng tên.
-- [ ] **Tìm kiếm:** ưu tiên tỉnh, huyện, xã, thị trấn, đèo trước tên đường. Bớt ưu tiên theo giữa bản đồ khi đang xem cả nước. Riêng tham số của Photon không đủ, đã thử.
-
-Xong khi: mỗi lỗi có một bài kiểm tra tự động, và gõ "dong van" lúc vừa mở app ra Đồng Văn, Hà Giang trong 3 kết quả đầu.
+- [x] **Kết thúc hành trình:** lưu xong mới xoá bản nháp. Lưu lỗi thì hành trình chuyển sang tạm dừng và vẫn còn.
+- [x] **Xoá nhầm:** xoá địa điểm và hành trình đều hỏi lại.
+- [x] **Sao lưu:** xuất và nhập toàn bộ dữ liệu, gồm cả ảnh, trong Cài đặt. Khi nhập chỉ thêm mục chưa có, không ghi đè.
+- [x] **Nơi lưu trên web:** xin trình duyệt không tự xoá dữ liệu.
+- [ ] **Nơi lưu trên điện thoại:** dữ liệu đang nằm trong IndexedDB, hệ điều hành có thể tự xoá khi máy đầy. Chuyển sang SQLite. Làm khi đã đóng gói được app, vì cần thử trên máy thật. Trước lúc đó hãy xuất bản sao lưu sau mỗi chuyến.
+- [x] **Báo khi không lưu được:** hiện thông báo khi máy đầy hoặc trình duyệt chặn lưu trữ.
+- [x] **Recap sai số liệu:** "Chạy thử" không còn tính vào thống kê và video.
+- [x] **Giọng đọc đè nhau:** cảnh báo tốc độ được ưu tiên, radar phải chờ.
+- [x] **Tạm dừng rồi tiếp tục:** quãng di chuyển lúc tạm dừng không được cộng km và không được nối đường.
+- [x] **Radar báo quá xa và trùng:** chỉ tự báo điểm trong 700 m phía trước, gộp quán trùng tên.
+- [x] **Tìm kiếm:** địa danh đứng trước tên đường. Gõ "dong van" lúc vừa mở app ra Đồng Văn, Tuyên Quang (Hà Giang cũ) ở vị trí thứ 2.
 
 ## Giai đoạn 2 - Đi thử trên đường thật
 
@@ -97,6 +95,7 @@ Xong khi: bật chế độ máy bay, chạy hết một chuyến đã tải mà
 ### 4.2 Lập bản đồ chuyến đi
 
 - [ ] Kéo điểm dừng ngay trên bản đồ.
+- [ ] Xếp danh sách chuyến đi theo ngày tạo. Hiện thứ tự thay đổi ngẫu nhiên sau khi mở lại app.
 - [ ] Chèn điểm vào giữa chặng. Hiện chỉ thêm được ở cuối rồi bấm mũi tên đưa lên.
 - [ ] Vẽ đường tự do, cho đoạn không có trên bản đồ.
 - [ ] Nhập KML từ Google My Maps và Google Earth. Hiện chỉ nhập được GPX.

@@ -12,7 +12,9 @@ Cần Node 24 trở lên.
 | Đóng gói web (cài được như app) | `npm run build`, kết quả ở `dist/` |
 | Một file HTML, mở là chạy | `npm run build:single` |
 | Bản dùng thử Hà Giang, không cần mạng | `npm run build:demo` |
-| Kiểm tra tự động | `npm test`, `node test/e2e.mjs`, `node test/live.mjs` (hai lệnh sau cần Chrome và bản đã đóng gói) |
+| Kiểm tra logic | `npm test` |
+| Kiểm tra giao diện | `npx playwright-core install chromium` (một lần), rồi `npm run test:e2e`. Muốn dùng Chrome có sẵn thì đặt biến `CHROME_PATH` |
+| Kiểm tra xuất video | `npm run build:demo && node test/e2e.mjs dist-demo test-results video` (mất vài phút) |
 | Android | `npm run sync`, rồi `cd android && ./gradlew assembleDebug` (cần Android SDK 37, JDK 21) |
 | iOS | `npm run sync`, rồi mở `ios/App/App.xcodeproj` bằng Xcode trên máy Mac |
 
@@ -21,6 +23,10 @@ Cần Node 24 trở lên.
 - `src/lib/roads.ts`: nhận biết khu dân cư và tốc độ tối đa. Một thay đổi phải được xác nhận qua 3 lần định vị trước khi báo.
 - `src/lib/live.ts`: máy chủ trực tuyến. `src/lib/pack.ts`: gói dữ liệu ngoại tuyến, tự tìm đường trên máy.
 - `src/lib/share.ts`: link Google Maps, Google Earth, file KML và GPX.
+- `src/lib/recording.ts`: thêm vị trí vào hành trình, tách đoạn khi xe di chuyển lúc tạm dừng.
+- `src/lib/radar.ts`: gộp quán trùng, chọn điểm để tự báo. `src/lib/search.ts`: xếp thứ tự kết quả tìm kiếm.
+- `src/lib/speech.ts`: hàng đợi giọng đọc, cảnh báo tốc độ được ưu tiên.
+- `src/lib/backup.ts`: xuất và nhập bản sao lưu.
 - `src/lib/recap.ts`: dựng video ngay trên máy người dùng.
 - `src/lib/native.ts`: định vị nền, thông báo, giọng đọc, lưu file.
 - `src/map/style.ts`: ba kiểu bản đồ và các lớp của app.
