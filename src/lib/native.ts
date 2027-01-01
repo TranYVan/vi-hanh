@@ -6,6 +6,7 @@ import { Share } from '@capacitor/share';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import type { Fix, LngLat } from './types';
 import { along, bearing, measure } from './geo';
+import { SpeechQueue, type SpeechPriority } from './speech';
 
 export const isNative = Capacitor.isNativePlatform();
 const BG = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
@@ -51,15 +52,23 @@ export function simulate(coords: LngLat[], cb: (f: Fix) => void, done: () => voi
   return () => clearInterval(id);
 }
 
+function speak(text: string): Promise<void> {
+  if (isNative) return TextToSpeech.speak({ text, lang: 'vi-VN', category: 'playback' });
+  if (!('speechSynthesis' in window)) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'vi-VN'; u.onend = () => resolve(); u.onerror = reject;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  });
+}
+const speech = new SpeechQueue(speak);
+
 let nid = 1;
-export async function alertUser(title: string, body: string, voice: boolean) {
+export async function alertUser(title: string, body: string, voice: boolean, priority: SpeechPriority) {
   navigator.vibrate?.([120, 60, 120]);
   if (isNative && document.visibilityState !== 'visible')
     LocalNotifications.schedule({ notifications: [{ id: nid = (nid % 1000) + 1, title, body }] }).catch(() => {});
-  if (!voice) return;
-  const text = `${title}. ${body}`;
-  if (isNative) TextToSpeech.speak({ text, lang: 'vi-VN', category: 'playback' }).catch(() => {});
-  else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(text); u.lang = 'vi-VN'; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  if (voice) speech.say(`${title}. ${body}`, priority);
 }
 
 const b64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok((r.result as string).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });

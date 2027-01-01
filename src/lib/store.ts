@@ -141,7 +141,7 @@ export async function scan(at: LngLat, announce: boolean) {
         told.add(top.id);
         const title = `${poiLabel(top)}: ${top.name}`, body = `Cách ${fmtKm(dist(at, [top.lng, top.lat]) / 1000)}${top.detail ? `. ${top.detail}` : ''}`;
         notify({ kind: 'radar', title, body, at: [top.lng, top.lat] }, 9000);
-        alertUser(title, body.split('. ')[0], S.settings.voice);
+        alertUser(title, body.split('. ')[0], S.settings.voice, 'normal');
       }
     }
   } catch { if (seq === radarSeq) set({ radarBusy: false, radarErr: 'Không tải được địa điểm quanh đây. Kiểm tra mạng rồi quét lại.' }); }
@@ -177,7 +177,7 @@ async function onFix(f: Fix) {
           e.type === 'over' ? ['Bạn đang chạy quá tốc độ', `${e.speed} km/h, tối đa ${e.state.limit}`, 'over']
           : e.type === 'limit' ? [`Tốc độ tối đa ${e.state.limit} km/h`, `Trước đó là ${e.from} km/h`, 'limit']
           : [e.type === 'enter' ? 'Vào khu dân cư' : 'Hết khu dân cư', lim, 'zone'];
-        notify({ kind, title, body }); alertUser(title, body.replaceAll('km/h', 'ki lô mét giờ'), S.settings.voice);
+        notify({ kind, title, body }); alertUser(title, body.replaceAll('km/h', 'ki lô mét giờ'), S.settings.voice, 'urgent');
       }
     }).catch(() => { /* mất sóng thì nghỉ 30 giây, không gọi dồn máy chủ */ roadRetry = Date.now() + 30000; set({ roadErr: true }); }).finally(() => { roadBusy = false; });
   }
