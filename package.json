@@ -4,6 +4,7 @@
   "description": "",
   "scripts": {
     "test": "vitest run",
+    "test:e2e": "npm run build:demo && npm run build:single && node test/e2e.mjs && node test/live.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "build:demo": "tsc && vite build --mode demo",

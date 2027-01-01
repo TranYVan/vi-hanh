@@ -1,13 +1,9 @@
-import { chromium } from 'playwright-core';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-const [,, dir = 'dist-demo', out = '/tmp/shots', only = ''] = process.argv;
-const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', woff2: 'font/woff2' };
-const srv = createServer(async (q, r) => { try { const p = q.url.split('?')[0]; const f = p === '/' ? '/index.html' : p; const b = await readFile(dir + f); r.writeHead(200, { 'content-type': T[f.split('.').pop()] ?? 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0);
-const url = `http://localhost:${srv.address().port}/`;
-const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+import { launch, serve, check } from './browser.mjs';
+const [,, dir = 'dist-demo', out = 'test-results', only = ''] = process.argv;
+const { url, close } = await serve(dir);
+const b = await launch();
 const errs = [];
-export async function page(w, h) {
+async function page(w, h) {
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'vi-VN', acceptDownloads: true }); const p = await c.newPage();
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto(url); await p.waitForSelector('nav'); await idle(p); return p;
@@ -15,6 +11,18 @@ export async function page(w, h) {
 const idle = p => p.evaluate(() => new Promise(ok => { const m = window.__map; const t = setTimeout(ok, 12000); const f = () => m.isStyleLoaded() && m.areTilesLoaded() && !m.isMoving() ? (clearTimeout(t), ok()) : setTimeout(f, 200); setTimeout(f, 900); }));
 const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
 import { mkdirSync } from 'node:fs'; mkdirSync(out, { recursive: true });
+/** Xuất bản sao lưu, mở app trong trình duyệt trống rồi nhập lại. */
+async function backup(p) {
+  const settings = q => q.getByLabel('Cài đặt', { exact: true }).click();
+  await settings(p); const [file] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Xuất bản sao lưu' }).click()]);
+  await file.saveAs(out + '/backup.json'); await shot(p, '12-settings'); await p.keyboard.press('Escape');
+  const other = await page(390, 844); await settings(other);
+  await other.setInputFiles('#backup-file', out + '/backup.json'); const status = other.getByRole('status'); await status.waitFor();
+  check('nhập bản sao lưu vào máy khác', /^Đã thêm \d+ mục/.test(await status.innerText()), await status.innerText());
+  await other.reload(); await other.waitForSelector('nav'); await tab(other, 'Địa điểm'); check('dữ liệu nhập vào được lưu lại', /Đi sớm/.test(await other.locator('.list').innerText()));
+  await settings(other); await other.setInputFiles('#backup-file', out + '/backup.json'); await status.waitFor(); check('nhập lần hai không tạo bản trùng', /đã có sẵn/.test(await status.innerText()), await status.innerText());
+  await other.close();
+}
 const tab = (p, n) => p.locator('nav button', { hasText: n }).click();
 try {
   const p = await page(390, 844);
@@ -22,37 +30,44 @@ try {
     await shot(p, '1-map');
     await p.getByLabel('Radar quanh đây').click(); await shot(p, '2-radar-pop');
     await p.getByRole('button', { name: /Quét/ }).click(); await idle(p); await shot(p, '3-radar');
-    console.log('radar', await p.locator('.panel h2').textContent());
+    check('radar tìm thấy điểm', /^[1-9]\d* điểm/.test(await p.locator('.panel h2').textContent()));
     await p.getByLabel('Đóng radar').click();
     await p.fill('#q', 'ma pi leng'); await p.waitForSelector('.hits li button'); await shot(p, '4-search');
-    await p.locator('.hits button').first().click(); await idle(p);
+    check('tìm không dấu ra Mã Pì Lèng', /Mã Pì Lèng/i.test(await p.locator('.hits').innerText())); await p.locator('.hits button').first().click(); await idle(p);
     await p.getByLabel('Kiểu bản đồ').click(); await p.getByRole('button', { name: 'Vệ tinh' }).click(); await p.getByText('Xem 3D').click(); await p.getByLabel('Kiểu bản đồ').click(); await idle(p); await shot(p, '5-sat3d');
     await p.getByRole('button', { name: 'Lưu địa điểm' }).click(); await p.getByRole('button', { name: 'Đã trải nghiệm' }).click(); await p.getByLabel('4 sao').click(); await p.fill('#pl-note', 'Đi sớm'); await shot(p, '6-form'); await p.getByRole('button', { name: 'Lưu', exact: true }).click();
-    await tab(p, 'Địa điểm'); await shot(p, '7-places'); console.log('places', await p.locator('.list li').count());
+    await tab(p, 'Địa điểm'); await shot(p, '7-places'); check('địa điểm vừa lưu có trong danh sách', await p.locator('.list li').count() === 5);
     await p.getByLabel('Kiểu bản đồ').click(); await p.getByRole('button', { name: 'Địa hình' }).click(); await p.getByText('Xem 3D').click(); await p.getByLabel('Kiểu bản đồ').click();
     await tab(p, 'Chuyến đi'); await p.locator('.list button').first().click(); await idle(p); await shot(p, '8-trip');
-    console.log('trip', await p.locator('.sum').innerText());
-    await p.getByLabel('Chia sẻ chuyến').click(); await shot(p, '9-share'); console.log(await p.locator('dialog .link input').evaluateAll(a => a.map(x => x.value)));
+    check('chuyến mẫu dài 354 km', /354 km/.test(await p.locator('.sum').innerText()));
+    await p.getByLabel('Chia sẻ chuyến').click(); await shot(p, '9-share'); const links = await p.locator('dialog .link input').evaluateAll(a => a.map(x => x.value)); check('có link Google Maps và Google Earth', links.length === 2 && links[0].includes('google.com/maps/dir') && links[1].includes('earth.google.com'), links);
     const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Lưu file KML' }).click()]); await d.saveAs(out + '/trip.kml'); await p.keyboard.press('Escape');
     await p.getByLabel('Danh sách chuyến').click(); await p.getByRole('button', { name: 'Lập chuyến' }).click();
-    for (const [x, y] of [[120, 250], [260, 200], [200, 330]]) { await p.mouse.click(x, y); await p.waitForTimeout(500); }
-    await p.waitForTimeout(500); await shot(p, '10-newtrip'); console.log('stops', await p.locator('.stop').count(), await p.locator('.leg').allInnerTexts());
-    await tab(p, 'Recap'); await idle(p); await shot(p, '11-recap'); console.log('recap', (await p.locator('.mile').innerText()).replace(/\n/g, ' '));
-    await p.reload(); await p.waitForSelector('nav'); await tab(p, 'Địa điểm'); console.log('sau tải lại', await p.locator('.list li').count());
+    for (const [x, y] of [[120, 250], [260, 200], [200, 300]]) { await p.mouse.click(x, y); await p.waitForTimeout(500); }
+    await p.waitForTimeout(500); await shot(p, '10-newtrip'); check('chấm 3 điểm thành 2 chặng', await p.locator('.stop').count() === 3 && await p.locator('.leg').count() === 2);
+    await tab(p, 'Recap'); await idle(p); await shot(p, '11-recap'); check('recap cộng đủ 354 km', /354/.test(await p.locator('.mile').innerText()));
+    await p.reload(); await p.waitForSelector('nav'); await tab(p, 'Địa điểm'); check('tải lại trang vẫn còn địa điểm', await p.locator('.list li').count() === 5);
+    await p.locator('.list button').first().click(); await p.getByRole('button', { name: 'Sửa', exact: true }).click();
+    await p.getByRole('button', { name: 'Xoá', exact: true }).click(); await p.getByRole('button', { name: 'Giữ lại' }).click(); await p.getByLabel('Đóng', { exact: true }).last().click(); await p.getByLabel('Đóng', { exact: true }).click();
+    check('xoá địa điểm phải hỏi lại', await p.locator('.list li').count() === 5);
+    await backup(p);
   }
   if (!only || only === 'ride') {
-    await tab(p, 'Chuyến đi'); await p.locator('.list button').first().click(); await p.getByRole('button', { name: 'Chạy thử' }).click();
+    await tab(p, 'Recap'); const before = await p.locator('.mile').innerText();
+    await tab(p, 'Chuyến đi'); await p.locator('.list button', { hasText: 'Vòng Hà Giang' }).click(); await p.getByRole('button', { name: 'Chạy thử' }).click();
     const seen = new Set(); let n = 0;
     for (let i = 0; i < 60; i++) { await p.waitForTimeout(250); for (const t of await p.locator('.notice').allInnerTexts()) if (!seen.has(t)) { seen.add(t); if (/dân cư|tốc độ/.test(t) && n++ < 2) await shot(p, 'r' + n); } }
-    console.log([...seen].map(x => x.replace('\n', ' | '))); await shot(p, 'r-end');
-    await p.getByRole('button', { name: 'Kết thúc' }).click(); console.log('track', await p.locator('.title').inputValue(), await p.locator('.sum').innerText());
+    const said = [...seen].join('\n'); check('báo vào khu dân cư', /Vào khu dân cư/.test(said), said); check('báo quá tốc độ', /quá tốc độ/.test(said), said); check('radar chỉ báo quán gần', /Cách \d+ m/.test(said) && !/Cách [\d,]+ km/.test(said), said); await shot(p, 'r-end');
+    await p.getByRole('button', { name: 'Kết thúc' }).click(); check('hành trình chạy thử được lưu', /^Chạy thử/.test(await p.locator('.title').inputValue()));
+    await p.getByLabel('Về recap').click(); await shot(p, 'r-recap'); check('chạy thử không tính vào recap', await p.locator('.mile').innerText() === before);
   }
   if (!only || only === 'wide') { const q = await page(1280, 800); await shot(q, 'w-map'); await tab(q, 'Chuyến đi'); await q.locator('.list button').first().click(); await idle(q); await shot(q, 'w-trip'); }
   if (only === 'video') {
     await tab(p, 'Recap'); await p.getByRole('button', { name: 'Tạo video recap' }).click(); if (process.argv[5] === 'wide') await p.getByRole('button', { name: /Ngang/ }).click(); await p.getByRole('button', { name: 'Bắt đầu dựng' }).click();
     const t = Date.now(); while (Date.now() - t < 540000 && !(await p.locator('video.vid').count()) && !(await p.locator('.err').count())) { await p.waitForTimeout(3000); }
-    if (await p.locator('.err').count()) console.log('ERR', await p.locator('.err').innerText());
+    const failed = await p.locator('.err').count() > 0; check('xuất được video', !failed, failed && await p.locator('.err').innerText());
+    if (failed) await shot(p, 'video-error');
     else { const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Tải video/ }).click()]); console.log(d.suggestedFilename(), Math.round((Date.now() - t) / 1000) + 's'); await d.saveAs(out + '/' + d.suggestedFilename()); }
   }
-} catch (e) { console.log('FAIL', e.message.slice(0, 600)); process.exitCode = 1; }
-console.log('lỗi console:', [...new Set(errs)].slice(0, 8)); await b.close(); srv.close();
+} catch (e) { check('chạy hết kịch bản', false, e.message.slice(0, 600)); }
+check('không có lỗi console', !errs.length, [...new Set(errs)].slice(0, 8)); await b.close(); close();
