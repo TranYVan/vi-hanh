@@ -27,6 +27,17 @@ const IconBtn = ({ i, label, on, ...p }: { i: string; label: string; on?: boolea
 const Out = ({ href, i, kind = '', children }: { href: string; i?: string; kind?: string; children: ReactNode }) =>
   <a className={'btn ' + kind} href={href} target="_blank" rel="noopener noreferrer">{i && <Icon n={i} size={19} />}<span>{children}</span></a>;
 
+/** Hỏi lại trước khi xoá, vì không có cách nào lấy lại. */
+function DeleteButton({ label = 'Xoá', question, onDelete }: { label?: string; question: string; onDelete: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Btn i="trash" onClick={() => setAsking(true)}>{label}</Btn>;
+  return <>
+    <span>{question}</span>
+    <Btn kind="bad" onClick={onDelete}>Xoá</Btn>
+    <Btn onClick={() => setAsking(false)}>Giữ lại</Btn>
+  </>;
+}
+
 /* ================= Tìm kiếm ================= */
 /** Từ mức phóng này (cỡ một tỉnh) trở lên mới ưu tiên kết quả gần giữa bản đồ. */
 const LOCAL_SEARCH_ZOOM = 9;
@@ -168,7 +179,7 @@ function Trips() {
   </section>;
 }
 function TripEdit({ t }: { t: Trip }) {
-  const s = useApp(), [pre, setPre] = useState(''), [ask, setAsk] = useState(false);
+  const s = useApp(), [pre, setPre] = useState('');
   const move = (i: number, d: number) => { const a = [...t.stops]; [a[i], a[i + d]] = [a[i + d], a[i]]; st.setStops(t.id, a); };
   const upd = (i: number, p: object) => st.saveTrip({ ...t, stops: t.stops.map((x, n) => n === i ? { ...x, ...p } : x) });
   let d = 1, km = 0, min = 0;
@@ -194,7 +205,7 @@ function TripEdit({ t }: { t: Trip }) {
         {leg && <div className="leg" style={{ borderColor: t.color, borderLeftStyle: leg.mode === 'straight' ? 'dashed' : 'solid' }}><span>{fmtKm(leg.km)}, {fmtMin(leg.min)}{leg.warn && <em>{leg.warn}</em>}</span><button onClick={() => st.setStops(t.id, t.stops, { leg: i, mode: leg.mode === 'road' ? 'straight' : 'road' })}>{leg.mode === 'road' ? 'Nối thẳng' : 'Đi theo đường'}</button></div>}
       </li>;
     })}</ol>
-    <div className="row end">{ask ? <><span>Xoá hẳn chuyến này?</span><Btn kind="bad" onClick={() => st.removeTrip(t.id)}>Xoá</Btn><Btn onClick={() => setAsk(false)}>Giữ lại</Btn></> : <Btn i="trash" onClick={() => setAsk(true)}>Xoá chuyến</Btn>}</div>
+    <div className="row end"><DeleteButton label="Xoá chuyến" question="Xoá hẳn chuyến này?" onDelete={() => st.removeTrip(t.id)} /></div>
   </section>;
 }
 
@@ -231,7 +242,7 @@ function PlaceForm({ init }: { init: Partial<Place> }) {
       <Photos blobs={p.photos} onRemove={i => up({ photos: p.photos.filter((_, n) => n !== i) })} />
       <label className="btn file"><Icon n="photo" size={19} /><span>Thêm ảnh</span><input type="file" accept="image/*" multiple onChange={async e => { const fs = [...e.target.files ?? []]; e.target.value = ''; try { const b = await Promise.all(fs.map(shrink)); setP(q => ({ ...q, photos: [...q.photos, ...b].slice(0, 8) })); setErr(''); } catch { setErr('Có ảnh không đọc được. Hãy thử ảnh JPG hoặc PNG.'); } }} /></label>
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="row end"><Btn kind="pri" i="check" type="submit">Lưu</Btn>{old && <Btn i="trash" onClick={() => { st.removePlace(p.id); set({ sel: null }); }}>Xoá</Btn>}</div>
+      <div className="row end"><Btn kind="pri" i="check" type="submit">Lưu</Btn>{old && <DeleteButton question="Xoá hẳn địa điểm này?" onDelete={() => { st.removePlace(p.id); set({ sel: null }); }} />}</div>
     </form>
   </Dialog>;
 }
@@ -247,7 +258,7 @@ function Recap({ pack }: { pack: Pack | null }) {
   if (t) return <section className="panel" aria-label="Hành trình">
     <header><IconBtn i="back" label="Về recap" onClick={() => set({ focusTrack: null })} /><input className="title" id="track-name" aria-label="Tên hành trình" value={t.name} onChange={e => st.saveTrack({ ...t, name: e.target.value })} /><IconBtn i="share" label="Chia sẻ hành trình" onClick={() => set({ share: { title: t.name, track: t } })} /></header>
     <div className="sum"><div><b>{fmtKm(t.km)}</b><small>{day(t.start)}</small></div><div><b>{fmtMin((t.end - t.start) / 60000)}</b><small>cả nghỉ</small></div></div>
-    <div className="row"><Btn i="play" disabled={s.rec.on} onClick={() => st.startSim(t.pts.map(p => [p[0], p[1]]))}>Chạy thử lại</Btn><Btn i="trash" onClick={() => st.removeTrack(t.id)}>Xoá</Btn></div>
+    <div className="row"><Btn i="play" disabled={s.rec.on} onClick={() => st.startSim(t.pts.map(p => [p[0], p[1]]))}>Chạy thử lại</Btn><DeleteButton question="Xoá hẳn hành trình này?" onDelete={() => st.removeTrack(t.id)} /></div>
   </section>;
   return <section className="panel" aria-label="Recap">
     <header><h2>Recap</h2><Btn onClick={() => file.current!.click()} i="plus">Nhập GPX</Btn><input ref={file} hidden type="file" accept=".gpx,application/gpx+xml" multiple onChange={async e => { const fs = [...e.target.files ?? []]; e.target.value = ''; for (const f of fs) try { const g = sh.fromGpx(await f.text(), f.name.replace(/\.gpx$/i, '')); await st.saveTrack({ id: st.uid(), ...g }); st.notify({ kind: 'info', title: `Đã nhập ${g.name}`, body: `${fmtKm(g.km)}, ngày ${day(g.start)}` }); } catch (x: any) { st.notify({ kind: 'bad', title: `Không nhập được ${f.name}`, body: x.message }); } }} /></header>
