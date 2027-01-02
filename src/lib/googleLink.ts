@@ -3,8 +3,8 @@ import type { LngLat } from './types';
 
 export type GoogleLink =
   | { kind: 'notGoogleMaps' }
-  /** Link rút gọn, trình duyệt không tự đọc được đích đến. */
-  | { kind: 'short' }
+  /** Link rút gọn: phải hỏi Google mới biết đích đến. Trình duyệt không làm được, app điện thoại thì được. */
+  | { kind: 'short'; url: string }
   | { kind: 'noPosition' }
   /** `name` rỗng khi link không có tên thật, để người dùng tự đặt. */
   | { kind: 'position'; name: string; lat: number; lng: number; detail: string };
@@ -61,7 +61,7 @@ function readName(url: URL): { name: string; detail: string } {
 export function parseGoogleLink(text: string): GoogleLink {
   const url = findUrls(text).find(candidate => isShortLink(candidate) || isGoogleMaps(candidate));
   if (!url) return { kind: 'notGoogleMaps' };
-  if (isShortLink(url)) return { kind: 'short' };
+  if (isShortLink(url)) return { kind: 'short', url: `https://${url.hostname}${url.pathname}` };
   const position = findPosition(url);
   return position ? { kind: 'position', ...readName(url), lng: position[0], lat: position[1] } : { kind: 'noPosition' };
 }

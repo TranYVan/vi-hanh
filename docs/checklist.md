@@ -77,13 +77,13 @@ Xong khi: lập được trọn một chuyến nhiều ngày trên máy tính, r
 
 ### 3.1 Tìm trên Google Maps, lưu về app
 
-Phần còn lại chia thành hai nhánh Android và web, làm song song được sau khi xong phần đọc link dùng chung. Nhánh Android có thể không cần máy chủ (chưa thử), nhánh web cần bản HTTPS ở giai đoạn 2. Đọc phần bổ sung của [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md) trước khi làm.
+Phần còn lại chia thành hai nhánh Android và web, làm song song được sau khi xong phần đọc link dùng chung. Nhánh Android không cần máy chủ, nhánh web cần bản HTTPS ở giai đoạn 2. Đọc phần bổ sung của [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md) trước khi làm.
 
 - [x] Thử đọc toạ độ từ 3 link chia sẻ thật. Cả 3 ra đúng, xem [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md).
 - [x] **Nút "Quán ngon quanh đây":** chọn Quán ăn hoặc Cafe, mở Google Maps đúng vùng đang xem.
 - [x] **Dán link đầy đủ vào ô tìm kiếm:** đọc tên và toạ độ, hiện điểm trên bản đồ, bấm Lưu địa điểm thì form đã điền sẵn. Đã thử với 4 link thật lấy từ thanh địa chỉ.
 - [ ] **Dùng chung: đọc toạ độ từ link đích.** Theo thứ tự trong ADR 0003: plus code, rồi trang nhúng. Không đọc được thì mời dán toạ độ, không tự đoán.
-- [ ] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** qua HTTP của hệ điều hành như `src/lib/net.ts` đang làm. Chưa thử.
+- [x] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** không cần máy chủ. Đã thử với 3 link thật trên Realme RMX3930. Link của một quán chưa hiện được điểm trên bản đồ, vì link đích không có toạ độ. Phải xong mục "đọc toạ độ từ link đích" ở trên.
 - [ ] **Android: nhận chia sẻ từ Google Maps.** `AndroidManifest.xml` chưa khai báo nhận link chia sẻ.
 - [ ] **Web: đọc link rút gọn** qua một hàm nhỏ trên máy chủ. Thử lại 3 link trên sau khi đặt lên, vì Google có thể chặn máy chủ đám mây.
 - [ ] **Web: nhận chia sẻ trên Android,** khi bản web đã được cài vào máy.

@@ -50,6 +50,7 @@ describe('nhận ra link', () => {
     expect(kind('https://goo.gl/maps/abc123')).toBe('short');
     expect(kind('maps.app.goo.gl/BVE1TqNPAQUWqmxj8')).toBe('short');
     expect(kind('https://goo.gl/abc123')).toBe('notGoogleMaps');
+    expect(parseGoogleLink('http://maps.app.goo.gl/BVE1TqNPAQUWqmxj8?g_st=ac')).toEqual({ kind: 'short', url: 'https://maps.app.goo.gl/BVE1TqNPAQUWqmxj8' });
   });
   it('link nằm giữa chữ khác, kể cả khi bị dính vào chữ trước', () => {
     expect(kind('Tiệm Lẩu Hẻm\nhttps://maps.app.goo.gl/f5dbj7jQFzuRCsVY6 nhé')).toBe('short');

@@ -5,7 +5,8 @@ import { CATS, CAT_KEYS, poiLabel, type Cat, type LngLat, type Place, type Poi, 
 import * as st from '../lib/store';
 import { get, set, useApp, type Tab } from '../lib/store';
 import { dist, fmtKm, fmtMin, parseCoord } from '../lib/geo';
-import { parseGoogleLink } from '../lib/googleLink';
+import { parseGoogleLink, type GoogleLink } from '../lib/googleLink';
+import { redirectTarget } from '../lib/net';
 import * as sh from '../lib/share';
 import { copy, isNative, saveFile, shareLink } from '../lib/native';
 import { prefetch } from '../lib/live';
@@ -46,6 +47,7 @@ const COPY_COORDINATES = 'bấm chuột phải vào đúng chỗ trong Google Ma
 const LINK_HELP = {
   short: `Link rút gọn không có sẵn vị trí. Mở link trong trình duyệt, đợi hiện địa điểm rồi chép cả địa chỉ trên thanh địa chỉ. Hoặc ${COPY_COORDINATES}`,
   noPosition: `Link này không có vị trí của một địa điểm. Mở link trong trình duyệt, chọn địa điểm, đợi tải xong rồi chép lại cả địa chỉ trên thanh địa chỉ. Hoặc ${COPY_COORDINATES}`,
+  unreadable: `Không đọc được link rút gọn này. Hãy chép lại link từ nút Chia sẻ trong Google Maps. Hoặc ${COPY_COORDINATES}`,
   notGoogleMaps: `Đây không phải link Google Maps. Hãy ${COPY_COORDINATES}`,
 };
 function Search() {
@@ -56,9 +58,22 @@ function Search() {
     const c = parseCoord(t);
     if (c) { setHits([{ id: 'xy', name: `${c[1]}, ${c[0]}`, lng: c[0], lat: c[1], detail: 'Toạ độ' }]); return; }
     const link = parseGoogleLink(t);
-    if (link.kind === 'position') { setHits([{ id: 'google-link', name: link.name, lng: link.lng, lat: link.lat, detail: link.detail || 'Từ link Google Maps' }]); return; }
-    if (link.kind !== 'notGoogleMaps' || /https?:\/\//i.test(t)) { setHits(null); setMsg(LINK_HELP[link.kind]); return; }
+    const showLinkPosition = ({ name, lng, lat, detail }: Extract<GoogleLink, { kind: 'position' }>) => { setHits([{ id: 'google-link', name, lng, lat, detail: detail || 'Từ link Google Maps' }]); setMsg(''); };
     let live = true;
+    if (link.kind === 'position') { showLinkPosition(link); return; }
+    if (link.kind === 'short' && isNative) {
+      setHits(null); setMsg('Đang đọc link…');
+      const h = setTimeout(async () => {
+        try {
+          const destination = parseGoogleLink(await redirectTarget(link.url) ?? '');
+          if (!live) return;
+          if (destination.kind === 'position') showLinkPosition(destination);
+          else setMsg(destination.kind === 'noPosition' ? LINK_HELP.noPosition : LINK_HELP.unreadable);
+        } catch { if (live) setMsg('Không đọc được link lúc này. Kiểm tra mạng rồi thử lại.'); }
+      }, 350);
+      return () => { live = false; clearTimeout(h); };
+    }
+    if (link.kind !== 'notGoogleMaps' || /https?:\/\//i.test(t)) { setHits(null); setMsg(LINK_HELP[link.kind]); return; }
     const h = setTimeout(async () => {
       const mine = get().places.filter(p => p.name.toLowerCase().includes(t.toLowerCase())).slice(0, 3).map(p => ({ ...p, detail: 'Đã lưu' }) as Poi);
       try { const r = await st.provider.search(t, st.camera.zoom() >= LOCAL_SEARCH_ZOOM ? st.camera.center() : null); if (live) { setHits([...mine, ...r]); setMsg(r.length || mine.length ? '' : 'Không thấy địa điểm nào. Thử tên ngắn hơn hoặc nhập toạ độ.'); } }
