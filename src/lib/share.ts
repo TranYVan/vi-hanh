@@ -9,6 +9,11 @@ const ll = (p: { lat: number; lng: number }) => `${+p.lat.toFixed(6)},${+p.lng.t
 export const gmapsPlace = (p: { lat: number; lng: number }) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ll(p))}`;
 /** Tìm theo tên quanh toạ độ, để xem ảnh và đánh giá trên Google Maps. */
 export const gmapsLookup = (p: { name: string; lat: number; lng: number }) => `https://www.google.com/maps/search/${encodeURIComponent(p.name)}/@${ll(p)},17z`;
+/** Tìm quanh vùng đang xem. MapLibre tính mức phóng theo ô 512 px, Google theo ô 256 px nên lệch nhau 1 mức. */
+export function gmapsSearchArea(query: string, center: LngLat, mapZoom: number): string {
+  const googleZoom = Math.min(21, Math.max(3, +(mapZoom + 1).toFixed(2)));
+  return `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${ll({ lng: center[0], lat: center[1] })},${googleZoom}z`;
+}
 export const gmapsNavigate = (p: { lat: number; lng: number }) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ll(p))}&travelmode=two-wheeler&dir_action=navigate`;
 
 /**

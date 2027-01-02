@@ -77,13 +77,14 @@ function Search() {
 /* ================= Nút trên bản đồ ================= */
 const BASES = { road: 'Đường bộ', terrain: 'Địa hình', sat: 'Vệ tinh' } as const;
 function Tools() {
-  const s = useApp(), [open, setOpen] = useState<'' | 'layers' | 'radar'>('');
-  const tog = (k: 'layers' | 'radar') => setOpen(open === k ? '' : k), c = s.settings;
+  const s = useApp(), [open, setOpen] = useState<'' | 'layers' | 'radar' | 'food'>('');
+  const tog = (k: 'layers' | 'radar' | 'food') => setOpen(open === k ? '' : k), c = s.settings;
   return <div className="tools">
     <div className="stack">
       <IconBtn i="layers" label="Kiểu bản đồ" on={open === 'layers'} onClick={() => tog('layers')} />
       <IconBtn i="radar" label="Radar quanh đây" on={open === 'radar' || !!s.radarAt} onClick={() => tog('radar')} />
       <IconBtn i="locate" label="Vị trí của tôi" on={s.follow} onClick={() => st.locate()} />
+      <IconBtn i="star" label="Quán ngon quanh đây" on={open === 'food'} onClick={() => tog('food')} />
     </div>
     {open === 'layers' && <div className="pop">
       <h3>Kiểu bản đồ</h3>
@@ -98,7 +99,17 @@ function Tools() {
       <div className="row"><Btn kind="pri" i="radar" disabled={s.radarBusy} onClick={() => { const at = s.fix ? [s.fix.lng, s.fix.lat] as LngLat : st.camera.center(); st.scan(at); set({ tab: 'map', sel: null, radarOpen: true }); setOpen(''); }}>{s.radarBusy ? 'Đang quét…' : s.fix ? 'Quét quanh tôi' : 'Quét giữa bản đồ'}</Btn>
         {s.radarAt && <Btn onClick={() => { set({ radarAt: null, radar: [] }); setOpen(''); }}>Tắt</Btn>}</div>
     </div>}
+    {open === 'food' && <div className="pop">
+      <h3>Quán ngon quanh đây</h3>
+      <div className="row"><FoodLink query="quán ăn ngon">Quán ăn</FoodLink><FoodLink query="quán cafe ngon">Cafe</FoodLink></div>
+      <p className="hint">Mở Google Maps tại vùng đang xem trên bản đồ.</p>
+    </div>}
   </div>;
+}
+/** Tính lại link lúc bấm, vì bản đồ có thể đã di chuyển từ lần vẽ trước. */
+function FoodLink({ query, children }: { query: string; children: ReactNode }) {
+  const searchUrl = () => sh.gmapsSearchArea(query, st.camera.center(), st.camera.zoom());
+  return <a className="btn" href={searchUrl()} target="_blank" rel="noopener noreferrer" onClick={e => { e.currentTarget.href = searchUrl(); }}>{children}</a>;
 }
 const CatPick = ({ value, onChange }: { value: Cat[]; onChange: (c: Cat[]) => void }) =>
   <div className="chips">{CAT_KEYS.map(k => <button key={k} type="button" aria-pressed={value.includes(k)} style={{ '--c': CATS[k].color } as any} onClick={() => onChange(value.includes(k) ? value.filter(x => x !== k) : [...value, k])}><Icon n={k} size={17} />{CATS[k].label}</button>)}</div>;

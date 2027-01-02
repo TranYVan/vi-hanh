@@ -23,6 +23,17 @@ async function backup(p) {
   await settings(other); await other.setInputFiles('#backup-file', out + '/backup.json'); await status.waitFor(); check('nhập lần hai không tạo bản trùng', /đã có sẵn/.test(await status.innerText()), await status.innerText());
   await other.close();
 }
+/** Di chuyển bản đồ khi bảng đang mở, rồi kiểm tra link mở đúng chỗ mới. Google được thay bằng trang trống. */
+async function foodSearch(p) {
+  await p.context().route('https://www.google.com/**', route => route.fulfill({ contentType: 'text/html', body: '' }));
+  const button = p.getByLabel('Quán ngon quanh đây'); await button.click();
+  await p.evaluate(() => window.__map.jumpTo({ center: [105.3, 23.1], zoom: 12 })); await idle(p); await shot(p, '3b-food-pop');
+  const center = await p.evaluate(() => window.__map.getCenter().toArray());
+  const [opened] = await Promise.all([p.waitForEvent('popup'), p.getByRole('link', { name: 'Cafe' }).click()]);
+  await opened.waitForURL('https://www.google.com/**'); const openedUrl = decodeURIComponent(opened.url()), [, lat, lng, zoom] = openedUrl.match(/@([\d.-]+),([\d.-]+),([\d.]+)z/) ?? [];
+  check('tìm quán ngon mở Google Maps đúng vùng đang xem', openedUrl.includes('/quán cafe ngon/') && Math.abs(lng - center[0]) < 1e-5 && Math.abs(lat - center[1]) < 1e-5 && +zoom === 13, openedUrl);
+  await opened.close(); await button.click();
+}
 const tab = (p, n) => p.locator('nav button', { hasText: n }).click();
 try {
   const p = await page(390, 844);
@@ -32,6 +43,7 @@ try {
     await p.getByRole('button', { name: /Quét/ }).click(); await idle(p); await shot(p, '3-radar');
     check('radar tìm thấy điểm', /^[1-9]\d* điểm/.test(await p.locator('.panel h2').textContent()));
     await p.getByLabel('Đóng radar').click();
+    await foodSearch(p);
     await p.fill('#q', 'ma pi leng'); await p.waitForSelector('.hits li button'); await shot(p, '4-search');
     check('tìm không dấu ra Mã Pì Lèng', /Mã Pì Lèng/i.test(await p.locator('.hits').innerText())); await p.locator('.hits button').first().click(); await idle(p);
     await p.getByLabel('Kiểu bản đồ').click(); await p.getByRole('button', { name: 'Vệ tinh' }).click(); await p.getByText('Xem 3D').click(); await p.getByLabel('Kiểu bản đồ').click(); await idle(p); await shot(p, '5-sat3d');

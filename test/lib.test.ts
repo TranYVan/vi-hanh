@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { decodePolyline, dist, parseCoord, segDist } from '../src/lib/geo';
 import { Guard, RoadIndex, legalLimit } from '../src/lib/roads';
-import { gmapsRoute, toKml } from '../src/lib/share';
+import { gmapsRoute, gmapsSearchArea, toKml } from '../src/lib/share';
 import { packProvider } from '../src/lib/pack';
 import { parsePois, parseRoads } from '../src/lib/live';
 import type { Fix, LngLat, Road } from '../src/lib/types';
@@ -39,6 +39,12 @@ describe('cảnh báo', () => {
 });
 
 describe('chia sẻ', () => {
+  it('tìm quán trên Google Maps quanh vùng đang xem', () => {
+    expect(gmapsSearchArea('quán ăn ngon', [105.3612345678, 23.25], 13.456)).toBe('https://www.google.com/maps/search/qu%C3%A1n%20%C4%83n%20ngon/@23.25,105.361235,14.46z');
+    expect(gmapsSearchArea('cafe', [105, 23], 9)).toMatch(/,10z$/);
+    expect(gmapsSearchArea('cafe', [105, 23], 0)).toMatch(/,3z$/);
+    expect(gmapsSearchArea('cafe', [105, 23], 22)).toMatch(/,21z$/);
+  });
   const stops = Array.from({ length: 14 }, (_, i) => ({ lat: 21 + i / 10, lng: 105 }));
   it('chia link theo giới hạn của Google và nối liền nhau', () => {
     for (const mid of [9, 3]) {
