@@ -47,6 +47,16 @@ Hai đường đưa link vào app: dán vào ô tìm kiếm, và nút Chia sẻ 
 - Mới thử từ máy cá nhân. Máy chủ trên đám mây có thể bị Google chặn, phải thử lại sau khi đặt lên.
 - Điều khoản Google Maps cấm chép nội dung khi chưa được phép và cấm tải hàng loạt, không nói rõ về việc tự lưu vài địa điểm cho cá nhân. App chỉ lấy tên, vị trí và loại địa điểm, không lấy đánh giá hay ảnh.
 
+## Bổ sung ngày 02/01/2027
+
+Thêm sau khi làm xong phần dán link đầy đủ.
+
+- **App Android có thể không cần máy chủ.** Nhận định "cần một hàm nhỏ trên máy chủ" ở trên chỉ đúng với bản web. App Android gọi mạng qua HTTP của hệ điều hành nên không bị trình duyệt chặn. Chưa thử trên máy thật.
+- **Link rút gọn trả lời khác nhau tuỳ User-Agent.** Với Chrome trên máy tính, Google trả mã 200 và không chuyển hướng. Với Chrome trên Android, `ViHanh/0.1` và `node` thì trả mã 302, link đích nằm trong header `Location`. Chỉ cần đọc header này, không cần tải trang đích.
+- **Cách gọi trang nhúng:** mã địa điểm có dạng `0x3170bfbfb1f3e279:0xe2bc89757b2cce9d`. Nửa sau đổi sang hệ thập phân là `cid`, dùng cho `google.com/maps?cid=<cid>&output=embed`. Truyền nguyên mã qua `ftid` thì không ra toạ độ.
+- **Nửa đầu của mã** là mã ô S2, giải mã ra vị trí gần đúng. Đây là "mã địa điểm" trong bảng trên, chỉ dùng làm điểm tham chiếu cho plus code.
+- **Đối chiếu lại toạ độ:** mở 3 link trên bằng trình duyệt máy tính, cặp `!3d...!4d...` trên thanh địa chỉ trùng với trang nhúng ở cả 3 link, kể cả Tiệm Lẩu Hẻm.
+
 ## Nguồn
 
 - [Nhận chia sẻ trong web app](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target). Trên Android, link thường nằm trong trường `text`.

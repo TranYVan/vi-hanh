@@ -6,11 +6,11 @@ Cập nhật: 02/01/2027. Làm từ trên xuống. Mục nào có "Xong khi" th�
 
 ## Hiện trạng so với yêu cầu ban đầu
 
-Đã chạy thử bản web trên trình duyệt tự động, cả bản Hà Giang lẫn bản gọi máy chủ thật. Chưa có gì được thử trên điện thoại thật.
+Đã chạy thử bản web trên trình duyệt tự động, cả bản Hà Giang lẫn bản gọi máy chủ thật. Bản Android đã cài và mở được trên Realme RMX3930 (Android 16), chưa đi thử ngoài đường.
 
 | Yêu cầu | Hiện trạng | Còn thiếu |
 |---|---|---|
-| Web, Android, iOS | Web chạy được | Android và iOS mới có khung dự án, để sau |
+| Web, Android, iOS | Web chạy được. Android cài được lên máy thật | iOS mới có khung dự án, để sau |
 | Tìm địa điểm | Được | |
 | Bản đồ đường bộ, địa hình, vệ tinh | Được, có cả 3D | |
 | Radar quán ngon, điểm đẹp | Một phần | Không biết quán nào ngon. Sẽ tìm trên Google Maps rồi đưa link về app, xem giai đoạn 3 |
@@ -32,6 +32,7 @@ Cập nhật: 02/01/2027. Làm từ trên xuống. Mục nào có "Xong khi" th�
 - [x] **Bản web dành cho ai?** Cho cá nhân. Giai đoạn 5 và các việc ghi "cần khi mở công khai" chưa phải làm.
 - [x] **"Quán ngon" lấy từ đâu?** Tìm trên Google Maps, xem [ADR 0002](adr/0002-tim-quan-ngon-tren-google-maps.md).
 - [x] **Bản đồ chính có đổi sang Google Maps không?** Không, giữ MapLibre cho cả app. Xem [ADR 0001](adr/0001-giu-maplibre-lam-ban-do-chinh.md).
+- [ ] **Đặt bản web ở đâu?** Ví dụ Cloudflare Pages, Vercel hoặc Netlify. Phải có HTTPS và chạy được hàm nhỏ trên máy chủ.
 - [ ] **Có cần tài khoản và đồng bộ không?** Hiện dữ liệu nằm riêng trên từng trình duyệt, muốn chuyển máy phải dùng bản sao lưu. Nên quyết định trước giai đoạn 6.
 
 ## Giai đoạn 0 - Nền móng
@@ -40,7 +41,7 @@ Cập nhật: 02/01/2027. Làm từ trên xuống. Mục nào có "Xong khi" th�
 - [x] `test/e2e.mjs` và `test/live.mjs` chạy được trên Mac.
 - [x] Hai file đó báo thất bại khi kết quả sai.
 - [x] Có lệnh `npm run test:e2e`.
-- [ ] Cài trình duyệt để chạy kiểm tra giao diện: `npx playwright-core install chromium`, hoặc đặt `CHROME_PATH` trỏ tới Brave hay Edge.
+- [x] Có trình duyệt để chạy kiểm tra giao diện. Trên máy này dùng Brave qua `CHROME_PATH`, xem README.
 
 ## Giai đoạn 1 - Sửa lỗi và chống mất dữ liệu
 
@@ -60,6 +61,7 @@ Cập nhật: 02/01/2027. Làm từ trên xuống. Mục nào có "Xong khi" th�
 ## Giai đoạn 2 - Lập chuyến trên web
 
 - [ ] Đưa bản thử lên một địa chỉ HTTPS, để mở được trên trình duyệt điện thoại. Không có HTTPS thì trình duyệt không cho dùng định vị. Chọn nơi chạy được hàm nhỏ trên máy chủ, vì mục 3.1 cần.
+- [ ] Trên máy tính, dòng hướng dẫn ở cột trái của tab Bản đồ bị bản đồ che mất mép phải (`.app:before` trong `src/ui/app.css`).
 - [ ] Tách `src/ui/App.tsx` thành từng màn hình trước khi thêm tính năng. File có 22 dòng dài hơn 300 ký tự, và nhiều tên biến một chữ cái trên toàn dự án.
 - [ ] Xếp danh sách chuyến đi theo ngày tạo. Hiện thứ tự thay đổi ngẫu nhiên sau khi mở lại app.
 - [ ] Chèn điểm vào giữa chặng. Hiện chỉ thêm được ở cuối rồi bấm mũi tên đưa lên.
@@ -75,13 +77,20 @@ Xong khi: lập được trọn một chuyến nhiều ngày trên máy tính, r
 
 ### 3.1 Tìm trên Google Maps, lưu về app
 
-Hai việc còn lại cần bản web HTTPS ở giai đoạn 2.
+Phần còn lại chia thành hai nhánh Android và web, làm song song được sau khi xong phần đọc link dùng chung. Nhánh Android có thể không cần máy chủ (chưa thử), nhánh web cần bản HTTPS ở giai đoạn 2. Đọc phần bổ sung của [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md) trước khi làm.
 
 - [x] Thử đọc toạ độ từ 3 link chia sẻ thật. Cả 3 ra đúng, xem [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md).
 - [x] **Nút "Quán ngon quanh đây":** chọn Quán ăn hoặc Cafe, mở Google Maps đúng vùng đang xem.
 - [x] **Dán link đầy đủ vào ô tìm kiếm:** đọc tên và toạ độ, hiện điểm trên bản đồ, bấm Lưu địa điểm thì form đã điền sẵn. Đã thử với 4 link thật lấy từ thanh địa chỉ.
-- [ ] **Đọc link rút gọn `maps.app.goo.gl`** qua một hàm nhỏ trên máy chủ. Lấy toạ độ theo thứ tự trong ADR 0003. Không đọc được thì mời dán toạ độ, không tự đoán. Thử lại 3 link trên sau khi đặt lên máy chủ, vì Google có thể chặn máy chủ đám mây.
-- [ ] **Nhận chia sẻ trực tiếp từ Google Maps trên Android,** khi bản web đã được cài vào máy.
+- [ ] **Dùng chung: đọc toạ độ từ link đích.** Theo thứ tự trong ADR 0003: plus code, rồi trang nhúng. Không đọc được thì mời dán toạ độ, không tự đoán.
+- [ ] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** qua HTTP của hệ điều hành như `src/lib/net.ts` đang làm. Chưa thử.
+- [ ] **Android: nhận chia sẻ từ Google Maps.** `AndroidManifest.xml` chưa khai báo nhận link chia sẻ.
+- [ ] **Web: đọc link rút gọn** qua một hàm nhỏ trên máy chủ. Thử lại 3 link trên sau khi đặt lên, vì Google có thể chặn máy chủ đám mây.
+- [ ] **Web: nhận chia sẻ trên Android,** khi bản web đã được cài vào máy.
+- [ ] Sửa lời hướng dẫn khi dán link không đọc được. Hiện bảo "bấm chuột phải", trên điện thoại không làm được.
+- [ ] Form lưu từ link luôn chọn sẵn loại "Ngắm cảnh". Trang nhúng có loại địa điểm (ví dụ `gcid:gas_station`), có thể dùng để chọn đúng loại.
+- [ ] Ở danh sách Chuyến đi và tab Recap, chọn kết quả tìm kiếm chỉ đánh dấu trên bản đồ, không hiện nút lưu.
+- [ ] Thử trên điện thoại thật: nút ★ có mở app Google Maps đúng vùng không.
 
 Xong khi: trên điện thoại Android, bấm Chia sẻ một quán trong Google Maps, chọn Vi Hành, bấm Lưu, và quán nằm đúng vị trí mà không phải gõ gì.
 
@@ -115,7 +124,8 @@ Rủi ro lớn nhất của cả dự án nằm ở đây: nếu định vị n�
 
 ### 6.1 Đóng gói
 
-- [ ] Cài Android SDK dạng dòng lệnh (không cần Android Studio) và đưa bản Android lên máy thật.
+- [x] Cài Android SDK dạng dòng lệnh (không cần Android Studio) và đưa bản Android lên máy thật. Lệnh ở README.
+- [ ] **Sau khi cài bản mới, lần mở đầu tiên vẫn chạy code cũ.** Service worker của bản web bị đóng gói vào app Android và đưa ra bản đã lưu. Hướng sửa: không đăng ký service worker trong app điện thoại, và gỡ cái đã đăng ký. Trong lúc chưa sửa thì mở app, tắt hẳn rồi mở lại. Nên sửa trước khi làm tiếp phần Android.
 - [ ] Cài Xcode và đưa bản iOS lên máy thật.
 - [ ] Chuyển nơi lưu dữ liệu sang SQLite. Dữ liệu đang nằm trong IndexedDB, hệ điều hành có thể tự xoá khi máy đầy.
 - [ ] iOS 16.0 đến 16.3 không xuất được video. Nâng mức iOS tối thiểu lên 16.4.

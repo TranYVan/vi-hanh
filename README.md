@@ -2,6 +2,8 @@
 
 Bản đồ và nhật ký cho phượt thủ. Một mã nguồn chạy trên web, Android và iOS (React, MapLibre, Capacitor). Dữ liệu người dùng nằm trên máy của họ, chưa có tài khoản hay đồng bộ.
 
+Việc cần làm nằm ở [docs/checklist.md](docs/checklist.md), lý do của các quyết định nằm ở [docs/adr](docs/adr/README.md).
+
 ## Chạy
 
 Cần Node 24 trở lên.
@@ -17,6 +19,31 @@ Cần Node 24 trở lên.
 | Kiểm tra xuất video | `npm run build:demo && node test/e2e.mjs dist-demo test-results video` (mất vài phút) |
 | Android | `npm run sync`, rồi `cd android && ./gradlew assembleDebug` (cần Android SDK 37, JDK 21) |
 | iOS | `npm run sync`, rồi mở `ios/App/App.xcodeproj` bằng Xcode trên máy Mac |
+
+### Chạy trên điện thoại
+
+Qua Wi-Fi, nhanh nhưng không có định vị, ghi hành trình và xuất video vì không phải HTTPS. Tắt server đang chạy trước, rồi mở địa chỉ ở dòng `Network` trên điện thoại:
+
+```bash
+npm run dev -- --host
+```
+
+Cài app Android qua cáp USB, có định vị. Điện thoại phải bật Gỡ lỗi USB. Đường dẫn SDK dưới đây là của bản cài bằng Homebrew:
+
+```bash
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+npm run sync
+(cd android && ./gradlew assembleDebug)
+$ANDROID_HOME/platform-tools/adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Cài xong thì mở app, tắt hẳn rồi mở lại. Lần mở đầu tiên vẫn là bản cũ, lỗi này đã ghi trong checklist.
+
+Kiểm tra giao diện bằng Brave có sẵn trên máy Mac:
+
+```bash
+CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run test:e2e
+```
 
 ## Các phần
 
