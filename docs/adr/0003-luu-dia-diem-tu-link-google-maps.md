@@ -1,7 +1,7 @@
 # 0003 - Lưu địa điểm từ link Google Maps
 
 - Ngày: 02/01/2027
-- Trạng thái: Đã chốt. Đã làm phần dán link đầy đủ, link rút gọn trong app Android. Chưa làm link rút gọn trên web và nhận chia sẻ
+- Trạng thái: Đã chốt. Đã làm phần dán link đầy đủ, link rút gọn trong app Android. Đã làm nhận chia sẻ trong app Android. Chưa làm link rút gọn và nhận chia sẻ trên web
 
 ## Bối cảnh
 
@@ -59,6 +59,7 @@ Thêm sau khi làm xong phần dán link đầy đủ.
 - **Đã thử app Android trên máy thật, không cần máy chủ.** Trên Realme RMX3930, app đọc được link đích của cả 3 link rút gọn và tải được trang nhúng của cả 3. Toạ độ trùng với bảng trên.
 - **Đổi thứ tự lấy toạ độ:** dùng trang nhúng trước, tạm bỏ plus code. Trang nhúng cho đúng cả 3 link, còn plus code chỉ có ở 2 link và cần thêm code giải mã. Nếu Google chặn trang nhúng thì app mời dán toạ độ, lúc đó mới làm plus code.
 - **Đọc trang nhúng:** chỉ nhận cặp toạ độ đứng ngay trước `cid` của đúng quán. Trang còn chứa toạ độ khác, ví dụ tâm bản đồ.
+- **App Android nhận chia sẻ bằng một plugin nhỏ tự viết** (`SharedTextPlugin.java`), không thêm thư viện. Nhận được link thì app mở địa điểm trên bản đồ để kiểm tra, rồi mới bấm Lưu địa điểm. Nếu đang chấm điểm cho chuyến đi thì quán thành điểm của chuyến.
 
 ## Nguồn
 
