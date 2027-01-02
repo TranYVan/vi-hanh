@@ -37,4 +37,36 @@ const go = async down => {
   }
   await c.close();
 };
-await Promise.all([go(false), go(true)]); await b.close(); close();
+/** Dán link Google Maps vào ô tìm kiếm: lưu đúng vị trí của quán, không gửi link cho máy chủ tìm kiếm. */
+const pasteGoogleLink = async () => {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(), searches = [], errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.route(/^https:/, r => { if (new URL(r.request().url()).host === 'photon.komoot.io') searches.push(r.request().url()); return r.abort(); });
+  await p.goto(url); await p.waitForSelector('nav');
+  const link = 'https://www.google.com/maps/place/Ti%E1%BB%87m+L%E1%BA%A9u+H%E1%BA%BBm/@11.7260,109.1900,17z/data=!3m1!4b1!4m6!3m5!1s0x3170bfbfb1f3e279:0xe2bc89757b2cce9d!8m2!3d11.7246121!4d109.1938592!16s%2Fg%2F11v5xzxf5p';
+  const results = p.locator('.hits button'), panel = p.getByLabel('Chi tiết địa điểm');
+  console.log('Dán link Google Maps');
+  await p.fill('#q', link); await results.first().waitFor();
+  check('link đầy đủ cho đúng một kết quả', await results.count() === 1 && /Tiệm Lẩu Hẻm/.test(await results.innerText()), await results.allInnerTexts());
+  await results.click(); await p.getByRole('button', { name: 'Lưu địa điểm' }).click();
+  check('form lưu điền sẵn tên quán', await p.inputValue('#pl-name') === 'Tiệm Lẩu Hẻm', await p.inputValue('#pl-name'));
+  await p.getByRole('button', { name: 'Lưu', exact: true }).click(); await p.getByLabel('Đóng', { exact: true }).click();
+  await p.locator('nav button', { hasText: 'Địa điểm' }).click(); await p.locator('.list button', { hasText: 'Tiệm Lẩu Hẻm' }).click();
+  const saved = await panel.innerText();
+  check('địa điểm đã lưu nằm đúng vị trí của quán', /Tiệm Lẩu Hẻm/.test(saved) && /11\.72461, 109\.19386/.test(saved), saved);
+  await p.fill('#q', 'https://maps.app.goo.gl/f5dbj7jQFzuRCsVY6'); await p.locator('.hits .msg').waitFor(); await p.waitForTimeout(900);
+  const message = await p.locator('.hits').innerText();
+  check('link rút gọn được hướng dẫn cách làm khác', /Link rút gọn/.test(message) && /thanh địa chỉ/.test(message) && /toạ độ/.test(message) && !await results.count(), message);
+  check('không gửi link cho máy chủ tìm kiếm', !searches.length, searches);
+  await p.fill('#q', 'https://www.google.com/maps?q=10.91,107.98'); await results.first().waitFor();
+  check('link không có tên vẫn có chữ trong kết quả', /Điểm chưa có tên/.test(await results.innerText()), await results.innerText());
+  await p.keyboard.press('Enter'); await panel.getByText('10.91000, 107.98000').waitFor();
+  await p.getByRole('button', { name: 'Lưu địa điểm' }).click(); check('link không có tên thì để trống tên cho người dùng đặt', await p.inputValue('#pl-name') === '');
+  await p.keyboard.press('Escape');
+  await p.locator('nav button', { hasText: 'Chuyến đi' }).click(); await p.getByRole('button', { name: 'Lập chuyến' }).click();
+  await p.fill('#q', link); await results.first().waitFor(); await p.keyboard.press('Enter'); await p.locator('.stop').waitFor();
+  check('đang chấm điểm thì link thành điểm của chuyến', await p.getByLabel('Tên điểm 1').inputValue() === 'Tiệm Lẩu Hẻm');
+  check('không có lỗi trong trang', !errs.length, errs);
+  await c.close();
+};
+await Promise.all([go(false), go(true)]); await pasteGoogleLink(); await b.close(); close();

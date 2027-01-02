@@ -5,6 +5,7 @@ import { CATS, CAT_KEYS, poiLabel, type Cat, type LngLat, type Place, type Poi, 
 import * as st from '../lib/store';
 import { get, set, useApp, type Tab } from '../lib/store';
 import { dist, fmtKm, fmtMin, parseCoord } from '../lib/geo';
+import { parseGoogleLink } from '../lib/googleLink';
 import * as sh from '../lib/share';
 import { copy, isNative, saveFile, shareLink } from '../lib/native';
 import { prefetch } from '../lib/live';
@@ -41,6 +42,12 @@ function DeleteButton({ label = 'Xoá', question, onDelete }: { label?: string; 
 /* ================= Tìm kiếm ================= */
 /** Từ mức phóng này (cỡ một tỉnh) trở lên mới ưu tiên kết quả gần giữa bản đồ. */
 const LOCAL_SEARCH_ZOOM = 9;
+const COPY_COORDINATES = 'bấm chuột phải vào đúng chỗ trong Google Maps, chép toạ độ rồi dán vào đây.';
+const LINK_HELP = {
+  short: `Link rút gọn không có sẵn vị trí. Mở link trong trình duyệt, đợi hiện địa điểm rồi chép cả địa chỉ trên thanh địa chỉ. Hoặc ${COPY_COORDINATES}`,
+  noPosition: `Link này không có vị trí của một địa điểm. Mở link trong trình duyệt, chọn địa điểm, đợi tải xong rồi chép lại cả địa chỉ trên thanh địa chỉ. Hoặc ${COPY_COORDINATES}`,
+  notGoogleMaps: `Đây không phải link Google Maps. Hãy ${COPY_COORDINATES}`,
+};
 function Search() {
   const s = useApp(), [q, setQ] = useState(''), [hits, setHits] = useState<Poi[] | null>(null), [msg, setMsg] = useState(''), box = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -48,6 +55,9 @@ function Search() {
     if (t.length < 2) { setHits(null); return; }
     const c = parseCoord(t);
     if (c) { setHits([{ id: 'xy', name: `${c[1]}, ${c[0]}`, lng: c[0], lat: c[1], detail: 'Toạ độ' }]); return; }
+    const link = parseGoogleLink(t);
+    if (link.kind === 'position') { setHits([{ id: 'google-link', name: link.name, lng: link.lng, lat: link.lat, detail: link.detail || 'Từ link Google Maps' }]); return; }
+    if (link.kind !== 'notGoogleMaps' || /https?:\/\//i.test(t)) { setHits(null); setMsg(LINK_HELP[link.kind]); return; }
     let live = true;
     const h = setTimeout(async () => {
       const mine = get().places.filter(p => p.name.toLowerCase().includes(t.toLowerCase())).slice(0, 3).map(p => ({ ...p, detail: 'Đã lưu' }) as Poi);
@@ -68,7 +78,7 @@ function Search() {
       {q && <button type="button" aria-label="Xoá" onClick={() => setQ('')}><Icon n="close" size={18} /></button>}
     </form>
     {(hits?.length || msg) ? <ul className="hits">
-      {hits?.map(p => <li key={p.id}><button onClick={() => pick(p)}><Badge c={p.cat} s={30} /><span><b>{p.name}</b><small>{[p.detail, fmtKm(dist(st.camera.center(), [p.lng, p.lat]) / 1000)].filter(Boolean).join(' · ')}</small></span></button></li>)}
+      {hits?.map(p => <li key={p.id}><button onClick={() => pick(p)}><Badge c={p.cat} s={30} /><span><b>{p.name || 'Điểm chưa có tên'}</b><small>{[p.detail, fmtKm(dist(st.camera.center(), [p.lng, p.lat]) / 1000)].filter(Boolean).join(' · ')}</small></span></button></li>)}
       {msg && <li className="msg">{msg}</li>}
     </ul> : null}
   </div>;
