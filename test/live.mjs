@@ -54,6 +54,9 @@ const pasteGoogleLink = async () => {
   await p.locator('nav button', { hasText: 'Địa điểm' }).click(); await p.locator('.list button', { hasText: 'Tiệm Lẩu Hẻm' }).click();
   const saved = await panel.innerText();
   check('địa điểm đã lưu nằm đúng vị trí của quán', /Tiệm Lẩu Hẻm/.test(saved) && /11\.72461, 109\.19386/.test(saved), saved);
+  await p.getByLabel('Đóng', { exact: true }).click(); await p.locator('nav button', { hasText: 'Bản đồ' }).click();
+  await p.fill('#q', link); await results.click(); await panel.waitFor();
+  check('dán lại link của quán đã lưu thì mở quán đó, không mời lưu lần nữa', await panel.getByRole('button', { name: 'Sửa' }).count() === 1 && !await panel.getByRole('button', { name: 'Lưu địa điểm' }).count(), await panel.innerText());
   await p.fill('#q', 'https://maps.app.goo.gl/f5dbj7jQFzuRCsVY6'); await p.locator('.hits .msg').waitFor(); await p.waitForTimeout(900);
   const message = await p.locator('.hits').innerText();
   check('link rút gọn được hướng dẫn cách làm khác', /Link rút gọn/.test(message) && /thanh địa chỉ/.test(message) && /toạ độ/.test(message) && !await results.count(), message);

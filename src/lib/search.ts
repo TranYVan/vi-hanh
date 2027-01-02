@@ -1,10 +1,12 @@
-import type { Poi } from './types';
-import { fold } from './text';
+import type { Place, Poi } from './types';
+import { dist } from './geo';
+import { fold, nameKey } from './text';
 
 /** Kết quả là tỉnh, thành, xã, làng; `placeType` là giá trị thẻ place của OpenStreetMap. */
 export interface Settlement extends Poi { placeType: string }
 
 const MAX_SETTLEMENTS = 5;
+const SAME_PLACE_METERS = 100;
 const PLACE_TYPES = ['city', 'town', 'municipality', 'village', 'suburb', 'quarter', 'hamlet'];
 const compact = (s: string) => fold(s).replace(/\s+/g, '');
 
@@ -18,4 +20,12 @@ export function rankResults<T extends Poi>(query: string, settlements: Settlemen
     .slice(0, MAX_SETTLEMENTS);
   const shown = new Set(matching.map(s => s.id));
   return [...matching, ...others.filter(p => !shown.has(p.id))];
+}
+
+/** Địa điểm đã lưu trùng với điểm vừa tìm: cùng tên và nằm sát nhau. Không so loại, vì người dùng có thể đã chọn loại khác. */
+export function findSavedPlace(poi: Poi, places: Place[]): Place | undefined {
+  const key = nameKey(poi.name), distance = (place: Place) => dist([poi.lng, poi.lat], [place.lng, place.lat]);
+  return places
+    .filter(place => key && nameKey(place.name) === key && distance(place) <= SAME_PLACE_METERS)
+    .sort((a, b) => distance(a) - distance(b))[0];
 }

@@ -7,6 +7,7 @@ import { get, set, useApp, type Tab } from '../lib/store';
 import { dist, fmtKm, fmtMin, parseCoord } from '../lib/geo';
 import { parseGoogleLink, type GoogleLink } from '../lib/googleLink';
 import { resolveGoogleLink } from '../lib/googlePlace';
+import { findSavedPlace } from '../lib/search';
 import * as sh from '../lib/share';
 import { copy, isNative, onSharedText, saveFile, shareLink } from '../lib/native';
 import { prefetch } from '../lib/live';
@@ -93,8 +94,9 @@ function Search({ sharedText = '' }: { sharedText?: string }) {
   }, [q]);
   const pick = (p: Poi) => {
     setQ(''); setHits(null); box.current?.blur();
-    if (s.picking && s.editing) st.addStop(p); else set({ sel: p, follow: false });
-    st.camera.fly([p.lng, p.lat], 14);
+    const isStop = s.picking && s.editing, place = isStop ? p : findSavedPlace(p, get().places) ?? p;
+    if (isStop) st.addStop(place); else set({ sel: place, follow: false });
+    st.camera.fly([place.lng, place.lat], 14);
   };
   return <div className="search">
     <form role="search" onSubmit={e => { e.preventDefault(); if (hits?.[0]) pick(hits[0]); }}>

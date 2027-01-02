@@ -89,6 +89,7 @@ Phần còn lại chia thành hai nhánh Android và web, làm song song đượ
 - [ ] **Web: nhận chia sẻ trên Android,** khi bản web đã được cài vào máy.
 - [x] Sửa lời hướng dẫn khi dán link không đọc được. Trên điện thoại giờ bảo "chạm giữ" thay vì "bấm chuột phải".
 - [x] Form lưu từ link chọn sẵn loại theo trang nhúng của Google. Loại không nằm trong bảng ở `src/lib/googlePlace.ts` thì vẫn để "Ngắm cảnh". Link đầy đủ có sẵn toạ độ thì không tải trang nhúng, nên cũng vẫn để "Ngắm cảnh".
+- [x] Tìm hoặc chia sẻ lại một quán đã lưu thì mở quán đó, không tạo bản trùng. Hai điểm được coi là một khi cùng tên và cách nhau không quá 100 m, nên quán đã đổi tên sau khi lưu thì không nhận ra.
 - [ ] Ở danh sách Chuyến đi và tab Recap, chọn kết quả tìm kiếm chỉ đánh dấu trên bản đồ, không hiện nút lưu.
 - [ ] Thử trên điện thoại thật: nút ★ có mở app Google Maps đúng vùng không.
 
