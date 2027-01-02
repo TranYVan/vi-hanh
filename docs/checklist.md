@@ -77,18 +77,18 @@ Xong khi: lập được trọn một chuyến nhiều ngày trên máy tính, r
 
 ### 3.1 Tìm trên Google Maps, lưu về app
 
-Phần còn lại chia thành hai nhánh Android và web, làm song song được sau khi xong phần đọc link dùng chung. Nhánh Android có thể không cần máy chủ (chưa thử), nhánh web cần bản HTTPS ở giai đoạn 2. Đọc phần bổ sung của [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md) trước khi làm.
+Phần còn lại chia thành hai nhánh Android và web, làm song song được sau khi xong phần đọc link dùng chung. Nhánh Android không cần máy chủ, nhánh web cần bản HTTPS ở giai đoạn 2. Đọc phần bổ sung của [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md) trước khi làm.
 
 - [x] Thử đọc toạ độ từ 3 link chia sẻ thật. Cả 3 ra đúng, xem [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md).
 - [x] **Nút "Quán ngon quanh đây":** chọn Quán ăn hoặc Cafe, mở Google Maps đúng vùng đang xem.
 - [x] **Dán link đầy đủ vào ô tìm kiếm:** đọc tên và toạ độ, hiện điểm trên bản đồ, bấm Lưu địa điểm thì form đã điền sẵn. Đã thử với 4 link thật lấy từ thanh địa chỉ.
-- [ ] **Dùng chung: đọc toạ độ từ link đích.** Theo thứ tự trong ADR 0003: plus code, rồi trang nhúng. Không đọc được thì mời dán toạ độ, không tự đoán.
-- [ ] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** qua HTTP của hệ điều hành như `src/lib/net.ts` đang làm. Chưa thử.
+- [x] **Dùng chung: đọc toạ độ từ link đích** qua trang nhúng (`src/lib/googlePlace.ts`). Không đọc được thì mời dán toạ độ, không tự đoán. Chưa đọc plus code, chỉ làm nếu Google chặn trang nhúng.
+- [x] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** không cần máy chủ. Đã thử với 3 link thật trên Realme RMX3930. Cả 3 ra đúng tên và vị trí quán, form lưu điền sẵn.
 - [ ] **Android: nhận chia sẻ từ Google Maps.** `AndroidManifest.xml` chưa khai báo nhận link chia sẻ.
 - [ ] **Web: đọc link rút gọn** qua một hàm nhỏ trên máy chủ. Thử lại 3 link trên sau khi đặt lên, vì Google có thể chặn máy chủ đám mây.
 - [ ] **Web: nhận chia sẻ trên Android,** khi bản web đã được cài vào máy.
-- [ ] Sửa lời hướng dẫn khi dán link không đọc được. Hiện bảo "bấm chuột phải", trên điện thoại không làm được.
-- [ ] Form lưu từ link luôn chọn sẵn loại "Ngắm cảnh". Trang nhúng có loại địa điểm (ví dụ `gcid:gas_station`), có thể dùng để chọn đúng loại.
+- [x] Sửa lời hướng dẫn khi dán link không đọc được. Trên điện thoại giờ bảo "chạm giữ" thay vì "bấm chuột phải".
+- [x] Form lưu từ link chọn sẵn loại theo trang nhúng của Google. Loại không nằm trong bảng ở `src/lib/googlePlace.ts` thì vẫn để "Ngắm cảnh". Link đầy đủ có sẵn toạ độ thì không tải trang nhúng, nên cũng vẫn để "Ngắm cảnh".
 - [ ] Ở danh sách Chuyến đi và tab Recap, chọn kết quả tìm kiếm chỉ đánh dấu trên bản đồ, không hiện nút lưu.
 - [ ] Thử trên điện thoại thật: nút ★ có mở app Google Maps đúng vùng không.
 
@@ -130,7 +130,7 @@ Rủi ro lớn nhất của cả dự án nằm ở đây: nếu định vị n�
 - [ ] Chuyển nơi lưu dữ liệu sang SQLite. Dữ liệu đang nằm trong IndexedDB, hệ điều hành có thể tự xoá khi máy đầy.
 - [ ] iOS 16.0 đến 16.3 không xuất được video. Nâng mức iOS tối thiểu lên 16.4.
 - [ ] Nút Back trên Android: đóng bảng đang mở chứ không thoát app.
-- [ ] **Thanh điều hướng Android che phần dưới của hộp thoại.** Thấy trên Realme RMX3930, Android 16, điều hướng 3 nút: trong hộp thoại Chia sẻ, thanh này đè lên nút "Lưu file KML". Nguyên nhân có thể là `.dlg` trong `src/ui/app.css` không chừa lề dưới theo `--sb` như thanh menu. Khi sửa, kiểm tra cả các hộp thoại Lưu địa điểm, Cài đặt và Video recap, vì chúng dùng chung khung này.
+- [x] **Thanh điều hướng Android che phần dưới của hộp thoại.** Khung hộp thoại giờ chừa lề dưới theo `--sb`. Đã kiểm tra hộp thoại Lưu địa điểm, Cài đặt và Chia sẻ trên Realme RMX3930. Chưa mở Video recap, nhưng nó dùng chung khung này.
 
 ### 6.2 Đi thử trên đường thật
 

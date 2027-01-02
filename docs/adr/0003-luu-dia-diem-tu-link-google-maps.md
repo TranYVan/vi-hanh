@@ -1,7 +1,7 @@
 # 0003 - Lưu địa điểm từ link Google Maps
 
 - Ngày: 02/01/2027
-- Trạng thái: Đã chốt. Đã làm phần dán link đầy đủ, chưa làm link rút gọn và nhận chia sẻ trên Android
+- Trạng thái: Đã chốt. Đã làm phần dán link đầy đủ, link rút gọn trong app Android. Chưa làm link rút gọn trên web và nhận chia sẻ
 
 ## Bối cảnh
 
@@ -56,6 +56,9 @@ Thêm sau khi làm xong phần dán link đầy đủ.
 - **Cách gọi trang nhúng:** mã địa điểm có dạng `0x3170bfbfb1f3e279:0xe2bc89757b2cce9d`. Nửa sau đổi sang hệ thập phân là `cid`, dùng cho `google.com/maps?cid=<cid>&output=embed`. Truyền nguyên mã qua `ftid` thì không ra toạ độ.
 - **Nửa đầu của mã** là mã ô S2, giải mã ra vị trí gần đúng. Đây là "mã địa điểm" trong bảng trên, chỉ dùng làm điểm tham chiếu cho plus code.
 - **Đối chiếu lại toạ độ:** mở 3 link trên bằng trình duyệt máy tính, cặp `!3d...!4d...` trên thanh địa chỉ trùng với trang nhúng ở cả 3 link, kể cả Tiệm Lẩu Hẻm.
+- **Đã thử app Android trên máy thật, không cần máy chủ.** Trên Realme RMX3930, app đọc được link đích của cả 3 link rút gọn và tải được trang nhúng của cả 3. Toạ độ trùng với bảng trên.
+- **Đổi thứ tự lấy toạ độ:** dùng trang nhúng trước, tạm bỏ plus code. Trang nhúng cho đúng cả 3 link, còn plus code chỉ có ở 2 link và cần thêm code giải mã. Nếu Google chặn trang nhúng thì app mời dán toạ độ, lúc đó mới làm plus code.
+- **Đọc trang nhúng:** chỉ nhận cặp toạ độ đứng ngay trước `cid` của đúng quán. Trang còn chứa toạ độ khác, ví dụ tâm bản đồ.
 
 ## Nguồn
 
