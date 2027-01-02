@@ -1,7 +1,7 @@
 # 0003 - Lưu địa điểm từ link Google Maps
 
 - Ngày: 02/01/2027
-- Trạng thái: Đã chốt, chưa làm
+- Trạng thái: Đã chốt. Đã làm phần dán link đầy đủ, chưa làm link rút gọn và nhận chia sẻ trên Android
 
 ## Bối cảnh
 

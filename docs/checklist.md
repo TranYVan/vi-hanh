@@ -75,11 +75,11 @@ Xong khi: lập được trọn một chuyến nhiều ngày trên máy tính, r
 
 ### 3.1 Tìm trên Google Maps, lưu về app
 
-Hai việc đầu không phụ thuộc gì, làm lúc nào cũng được. Hai việc sau cần bản web HTTPS ở giai đoạn 2.
+Hai việc còn lại cần bản web HTTPS ở giai đoạn 2.
 
 - [x] Thử đọc toạ độ từ 3 link chia sẻ thật. Cả 3 ra đúng, xem [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md).
-- [ ] **Nút "Quán ngon quanh đây":** chọn Quán ăn hoặc Cafe, mở Google Maps đúng vùng đang xem.
-- [ ] **Dán link đầy đủ vào ô tìm kiếm:** đọc tên và toạ độ, hiện điểm trên bản đồ, mở form điền sẵn.
+- [x] **Nút "Quán ngon quanh đây":** chọn Quán ăn hoặc Cafe, mở Google Maps đúng vùng đang xem.
+- [x] **Dán link đầy đủ vào ô tìm kiếm:** đọc tên và toạ độ, hiện điểm trên bản đồ, bấm Lưu địa điểm thì form đã điền sẵn. Đã thử với 4 link thật lấy từ thanh địa chỉ.
 - [ ] **Đọc link rút gọn `maps.app.goo.gl`** qua một hàm nhỏ trên máy chủ. Lấy toạ độ theo thứ tự trong ADR 0003. Không đọc được thì mời dán toạ độ, không tự đoán. Thử lại 3 link trên sau khi đặt lên máy chủ, vì Google có thể chặn máy chủ đám mây.
 - [ ] **Nhận chia sẻ trực tiếp từ Google Maps trên Android,** khi bản web đã được cài vào máy.
 
