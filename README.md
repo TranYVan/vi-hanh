@@ -49,7 +49,7 @@ CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm r
 - `src/lib/roads.ts`: nhận biết khu dân cư và tốc độ tối đa. Một thay đổi phải được xác nhận qua 3 lần định vị trước khi báo.
 - `src/lib/live.ts`: máy chủ trực tuyến. `src/lib/pack.ts`: gói dữ liệu ngoại tuyến, tự tìm đường trên máy.
 - `src/lib/share.ts`: link Google Maps, Google Earth, file KML và GPX.
-- `src/lib/googleLink.ts`: đọc tên và vị trí từ link Google Maps được dán. Link rút gọn chỉ đọc được trong app điện thoại, qua `src/lib/net.ts`.
+- `src/lib/googleLink.ts`: đọc tên và vị trí từ link Google Maps được dán. `src/lib/googlePlace.ts`: hỏi Google đích đến của link rút gọn và vị trí của quán, chỉ chạy trong app điện thoại.
 - `src/lib/recording.ts`: thêm vị trí vào hành trình, tách đoạn khi xe di chuyển lúc tạm dừng.
 - `src/lib/radar.ts`: gộp quán trùng, chọn điểm để tự báo. `src/lib/search.ts`: xếp thứ tự kết quả tìm kiếm.
 - `src/lib/speech.ts`: hàng đợi giọng đọc, cảnh báo tốc độ được ưu tiên.

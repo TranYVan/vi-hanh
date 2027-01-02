@@ -6,6 +6,8 @@ export type GoogleLink =
   /** Link rút gọn: phải hỏi Google mới biết đích đến. Trình duyệt không làm được, app điện thoại thì được. */
   | { kind: 'short'; url: string }
   | { kind: 'noPosition' }
+  /** Link của một quán nhưng không kèm vị trí. `placeId` là mã của quán ở hệ thập phân. */
+  | { kind: 'place'; placeId: string; name: string; detail: string }
   /** `name` rỗng khi link không có tên thật, để người dùng tự đặt. */
   | { kind: 'position'; name: string; lat: number; lng: number; detail: string };
 
@@ -47,8 +49,15 @@ function findPosition(url: URL): LngLat | null {
     .map(text => parseCoord(text ?? '')).find(Boolean) ?? null;
 }
 
+function findPlaceId(url: URL): string | null {
+  if (DIRECTIONS_PATH.test(url.pathname)) return null;
+  const inPath = [...decode(url.pathname).matchAll(/!1s(0x[0-9a-f]+:0x[0-9a-f]+)/gi)].at(-1)?.[1];
+  const hex = (inPath ?? url.searchParams.get('ftid') ?? '').match(/^0x[0-9a-f]+:(0x[0-9a-f]+)$/i)?.[1];
+  return hex ? BigInt(hex).toString() : url.searchParams.get('cid')?.match(/^\d+$/)?.[0] ?? null;
+}
+
 function readName(url: URL): { name: string; detail: string } {
-  const full = decode(url.pathname.match(/\/place\/([^/@][^/]*)/)?.[1] ?? '').trim();
+  const full = decode(url.pathname.match(/\/place\/([^/@][^/]*)/)?.[1] ?? url.searchParams.get('q') ?? '').trim();
   if (parseCoord(full) || DEGREES_NAME.test(full)) return { name: '', detail: '' };
   const plusCode = full.match(PLUS_CODE)?.[0] ?? '', rest = full.slice(plusCode.length);
   // "P6H2+QG2, Vĩnh Hải": sau mã là địa chỉ, không phải tên quán.
@@ -63,5 +72,7 @@ export function parseGoogleLink(text: string): GoogleLink {
   if (!url) return { kind: 'notGoogleMaps' };
   if (isShortLink(url)) return { kind: 'short', url: `https://${url.hostname}${url.pathname}` };
   const position = findPosition(url);
-  return position ? { kind: 'position', ...readName(url), lng: position[0], lat: position[1] } : { kind: 'noPosition' };
+  if (position) return { kind: 'position', ...readName(url), lng: position[0], lat: position[1] };
+  const placeId = findPlaceId(url);
+  return placeId ? { kind: 'place', placeId, ...readName(url) } : { kind: 'noPosition' };
 }

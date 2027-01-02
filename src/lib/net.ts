@@ -35,6 +35,12 @@ export async function redirectTarget(url: string, ms = 15000): Promise<string | 
   return Object.entries(r.headers).find(([name]) => name.toLowerCase() === 'location')?.[1] ?? null;
 }
 
+/** Nội dung một trang web, hoặc null nếu máy chủ từ chối. Chỉ chạy trong app điện thoại, vì trình duyệt chặn đọc trang của tên miền khác. */
+export async function pageText(url: string, ms = 15000): Promise<string | null> {
+  const r = await CapacitorHttp.get({ url, responseType: 'text', connectTimeout: ms, readTimeout: ms, headers: { 'User-Agent': USER_AGENT } });
+  return r.status < 400 ? String(r.data) : null;
+}
+
 const inflight = new Map<string, Promise<any>>();
 /** Lấy qua cache trên máy; mất sóng thì dùng bản cũ. */
 export function cached<T>(key: string, days: number, get: () => Promise<T>): Promise<T> {

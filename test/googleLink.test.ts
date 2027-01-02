@@ -28,8 +28,6 @@ describe('vị trí trong link Google Maps', () => {
     expect(parseGoogleLink(link)).toEqual({ kind: 'position', name: '', detail: '', lat: 10.91, lng: 107.98 });
   });
   it.each([
-    'https://www.google.com/maps/place/Ti%E1%BB%87m+L%E1%BA%A9u+H%E1%BA%BBm,+V%C4%A9nh+Hy,+V%C4%A9nh+H%E1%BA%A3i,+Kh%C3%A1nh+H%C3%B2a/data=!4m2!3m1!1s0x3170bfbfb1f3e279:0xe2bc89757b2cce9d!18m1!1e1?utm_source=mstt_1',
-    'https://www.google.com/maps/place/P6H2%2BQG2+Chill+in+V%C4%A9nh+Hy,+Vinh+Hy,+V%C4%A9nh+H%E1%BA%A3i,+Kh%C3%A1nh+H%C3%B2a/data=!4m2!3m1!1s0x3170bf0042d4bff3:0x1a53ba08a3add24!18m1!1e1',
     'https://www.google.com/maps/search/?api=1&query=quan+lau',
     'https://www.google.com/maps',
   ])('không đoán khi link không có vị trí: %s', link => { expect(kind(link)).toBe('noPosition'); });
@@ -97,5 +95,27 @@ describe('tên trong link', () => {
   });
   it('mã hoá hỏng không làm lỗi, phần còn lại vẫn đọc được', () => {
     expect(place('L%E1%BA%A9u+100%+%E1%BA')).toMatchObject({ kind: 'position', name: 'Lẩu 100% %E1%BA' });
+  });
+});
+
+describe('link của một quán nhưng không kèm vị trí', () => {
+  const PLACE = { kind: 'place', placeId: '118566525895105828', name: 'Chill in Vĩnh Hy' };
+  const FEATURE = '0x3170bf0042d4bff3:0x1a53ba08a3add24';
+  it.each([
+    `https://www.google.com/maps/place/P6H2%2BQG2+Chill+in+V%C4%A9nh+Hy,+Vinh+Hy/data=!4m2!3m1!1s${FEATURE}!18m1!1e1?entry=gps`,
+    `https://maps.google.com/?q=Chill+in+V%C4%A9nh+Hy,+Vinh+Hy&ftid=${FEATURE}`,
+    'https://www.google.com/maps?q=Chill+in+V%C4%A9nh+Hy&cid=118566525895105828',
+  ])('đọc được tên và mã quán trong %s', link => {
+    expect(parseGoogleLink(link)).toMatchObject(PLACE);
+  });
+  it('tách tên quán khỏi địa chỉ', () => {
+    expect(parseGoogleLink('https://www.google.com/maps/place/Ti%E1%BB%87m+L%E1%BA%A9u+H%E1%BA%BBm,+V%C4%A9nh+Hy,+V%C4%A9nh+H%E1%BA%A3i/data=!4m2!3m1!1s0x3170bfbfb1f3e279:0xe2bc89757b2cce9d!18m1!1e1?utm_source=mstt_1'))
+      .toEqual({ kind: 'place', placeId: '16338084685864029853', name: 'Tiệm Lẩu Hẻm', detail: 'Vĩnh Hy, Vĩnh Hải' });
+  });
+  it('link chỉ đường không phải link của một quán', () => {
+    expect(kind(`https://www.google.com/maps/dir//Quan/data=!4m2!1m1!1s${FEATURE}`)).toBe('noPosition');
+  });
+  it('mã quán sai dạng thì coi như không có', () => {
+    expect(kind('https://www.google.com/maps?cid=abc')).toBe('noPosition');
   });
 });

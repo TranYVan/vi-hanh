@@ -82,12 +82,12 @@ Phần còn lại chia thành hai nhánh Android và web, làm song song đượ
 - [x] Thử đọc toạ độ từ 3 link chia sẻ thật. Cả 3 ra đúng, xem [ADR 0003](adr/0003-luu-dia-diem-tu-link-google-maps.md).
 - [x] **Nút "Quán ngon quanh đây":** chọn Quán ăn hoặc Cafe, mở Google Maps đúng vùng đang xem.
 - [x] **Dán link đầy đủ vào ô tìm kiếm:** đọc tên và toạ độ, hiện điểm trên bản đồ, bấm Lưu địa điểm thì form đã điền sẵn. Đã thử với 4 link thật lấy từ thanh địa chỉ.
-- [ ] **Dùng chung: đọc toạ độ từ link đích.** Theo thứ tự trong ADR 0003: plus code, rồi trang nhúng. Không đọc được thì mời dán toạ độ, không tự đoán.
-- [x] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** không cần máy chủ. Đã thử với 3 link thật trên Realme RMX3930. Link của một quán chưa hiện được điểm trên bản đồ, vì link đích không có toạ độ. Phải xong mục "đọc toạ độ từ link đích" ở trên.
+- [x] **Dùng chung: đọc toạ độ từ link đích** qua trang nhúng (`src/lib/googlePlace.ts`). Không đọc được thì mời dán toạ độ, không tự đoán. Chưa đọc plus code, chỉ làm nếu Google chặn trang nhúng.
+- [x] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** không cần máy chủ. Đã thử với 3 link thật trên Realme RMX3930. Cả 3 ra đúng tên và vị trí quán, form lưu điền sẵn.
 - [ ] **Android: nhận chia sẻ từ Google Maps.** `AndroidManifest.xml` chưa khai báo nhận link chia sẻ.
 - [ ] **Web: đọc link rút gọn** qua một hàm nhỏ trên máy chủ. Thử lại 3 link trên sau khi đặt lên, vì Google có thể chặn máy chủ đám mây.
 - [ ] **Web: nhận chia sẻ trên Android,** khi bản web đã được cài vào máy.
-- [ ] Sửa lời hướng dẫn khi dán link không đọc được. Hiện bảo "bấm chuột phải", trên điện thoại không làm được.
+- [x] Sửa lời hướng dẫn khi dán link không đọc được. Trên điện thoại giờ bảo "chạm giữ" thay vì "bấm chuột phải".
 - [ ] Form lưu từ link luôn chọn sẵn loại "Ngắm cảnh". Trang nhúng có loại địa điểm (ví dụ `gcid:gas_station`), có thể dùng để chọn đúng loại.
 - [ ] Ở danh sách Chuyến đi và tab Recap, chọn kết quả tìm kiếm chỉ đánh dấu trên bản đồ, không hiện nút lưu.
 - [ ] Thử trên điện thoại thật: nút ★ có mở app Google Maps đúng vùng không.
