@@ -55,7 +55,7 @@ CHROME_PATH="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm r
 - `src/lib/speech.ts`: hàng đợi giọng đọc, cảnh báo tốc độ được ưu tiên.
 - `src/lib/backup.ts`: xuất và nhập bản sao lưu.
 - `src/lib/recap.ts`: dựng video ngay trên máy người dùng.
-- `src/lib/native.ts`: định vị nền, thông báo, giọng đọc, lưu file.
+- `src/lib/native.ts`: định vị nền, thông báo, giọng đọc, lưu file, nhận nút Chia sẻ của app khác (phần Android ở `SharedTextPlugin.java`).
 - `src/map/style.ts`: ba kiểu bản đồ và các lớp của app.
 
 ## Nguồn dữ liệu

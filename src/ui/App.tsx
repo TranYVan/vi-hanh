@@ -8,7 +8,7 @@ import { dist, fmtKm, fmtMin, parseCoord } from '../lib/geo';
 import { parseGoogleLink, type GoogleLink } from '../lib/googleLink';
 import { resolveGoogleLink } from '../lib/googlePlace';
 import * as sh from '../lib/share';
-import { copy, isNative, saveFile, shareLink } from '../lib/native';
+import { copy, isNative, onSharedText, saveFile, shareLink } from '../lib/native';
 import { prefetch } from '../lib/live';
 import { inRange, renderRecap, stats } from '../lib/recap';
 import { isRealRide } from '../lib/recording';
@@ -56,15 +56,19 @@ const LINK_HELP = {
   unreadable: `Không đọc được link rút gọn này. Hãy chép lại link từ nút Chia sẻ trong Google Maps. Hoặc ${COPY_COORDINATES}`,
   notGoogleMaps: `Đây không phải link Google Maps. Hãy ${COPY_COORDINATES}`,
 };
-function Search() {
-  const s = useApp(), [q, setQ] = useState(''), [hits, setHits] = useState<Poi[] | null>(null), [msg, setMsg] = useState(''), box = useRef<HTMLInputElement>(null);
+/** `sharedText` là chữ nhận từ nút Chia sẻ của app khác. Đọc được vị trí thì mở luôn địa điểm, không đợi chọn kết quả. */
+function Search({ sharedText = '' }: { sharedText?: string }) {
+  const s = useApp(), [q, setQ] = useState(sharedText), [hits, setHits] = useState<Poi[] | null>(null), [msg, setMsg] = useState(''), box = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const t = q.trim(); setMsg('');
     if (t.length < 2) { setHits(null); return; }
     const c = parseCoord(t);
     if (c) { setHits([{ id: 'xy', name: `${c[1]}, ${c[0]}`, lng: c[0], lat: c[1], detail: 'Toạ độ' }]); return; }
     const link = parseGoogleLink(t);
-    const showLinkPosition = ({ name, lng, lat, detail, cat }: Extract<GoogleLink, { kind: 'position' }>) => { setHits([{ id: 'google-link', name, lng, lat, cat, detail: detail || 'Từ link Google Maps' }]); setMsg(''); };
+    const showLinkPosition = ({ name, lng, lat, detail, cat }: Extract<GoogleLink, { kind: 'position' }>) => {
+      const place: Poi = { id: 'google-link', name, lng, lat, cat, detail: detail || 'Từ link Google Maps' };
+      if (q === sharedText) pick(place); else { setHits([place]); setMsg(''); }
+    };
     let live = true;
     if (link.kind === 'position') { showLinkPosition(link); return; }
     if (isNative && (link.kind === 'short' || link.kind === 'place')) {
@@ -401,11 +405,18 @@ function SettingsDialog({ close }: { close: () => void }) {
 /* ================= Khung ================= */
 const TABS: [Tab, string, string][] = [['map', 'Bản đồ', 'map'], ['trips', 'Chuyến đi', 'route'], ['places', 'Địa điểm', 'pin'], ['recap', 'Recap', 'film']];
 export default function App({ pack }: { pack: Pack | null }) {
-  const s = useApp(), [cfg, setCfg] = useState(false);
+  const s = useApp(), [cfg, setCfg] = useState(false), [shared, setShared] = useState({ count: 0, text: '' });
   const go = (tab: Tab) => { set({ tab, sel: null, picking: false, ...(tab !== 'trips' ? { editing: null } : {}), ...(tab !== 'recap' ? { focusTrack: null } : {}) }); setTimeout(() => { const n = get(); if (tab === 'recap') st.camera.fit(n.tracks.filter(isRealRide).flatMap(t => t.pts)); if (tab === 'trips' && n.trips.length) st.camera.fit(n.trips.flatMap(sh.tripCoords)); }, 60); };
+  useEffect(() => onSharedText(text => {
+    const { picking, editing } = get();
+    // Đang chấm điểm cho chuyến đi thì giữ nguyên, để quán được chia sẻ thành điểm của chuyến.
+    if (!(picking && editing)) go('map');
+    setCfg(false); set({ share: null });
+    setShared(({ count }) => ({ count: count + 1, text }));
+  }), []);
   return <div className={'app t-' + s.tab + (s.rec.on || s.fix ? ' live' : '')}>
     <MapView pack={pack} />
-    <div className="top"><Search /><IconBtn i="gear" label="Cài đặt" onClick={() => setCfg(true)} /></div>
+    <div className="top"><Search key={shared.count} sharedText={shared.text} /><IconBtn i="gear" label="Cài đặt" onClick={() => setCfg(true)} /></div>
     {s.storageBlocked ? <p className="demo" role="alert">Trình duyệt đang chặn lưu trữ: dữ liệu sẽ mất khi đóng trang</p>
       : pack && <p className="demo">Bản dùng thử, chỉ có dữ liệu Hà Giang</p>}
     <Tools /><Notices /><Hud />

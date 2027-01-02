@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
@@ -11,6 +11,14 @@ import { SpeechQueue, type SpeechPriority } from './speech';
 
 export const isNative = Capacitor.isNativePlatform();
 const BG = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
+const SharedText = registerPlugin<{ addListener(event: 'sharedText', listener: (data: { text: string }) => void): Promise<PluginListenerHandle> }>('SharedText');
+
+/** Nhận đoạn chữ được chia sẻ từ app khác, kể cả lần chia sẻ vừa mở app lên. Hiện chỉ có trên Android. */
+export function onSharedText(listener: (text: string) => void): () => void {
+  if (!Capacitor.isPluginAvailable('SharedText')) return () => {};
+  const handle = SharedText.addListener('sharedText', ({ text }) => listener(text));
+  return () => { handle.then(h => h.remove()); };
+}
 
 /** Theo dõi vị trí. Trên app điện thoại chạy cả khi tắt màn hình; trên web chỉ khi trang đang mở. */
 export async function watchGps(cb: (f: Fix) => void, fail: (m: string) => void): Promise<() => void> {

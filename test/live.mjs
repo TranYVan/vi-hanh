@@ -69,4 +69,39 @@ const pasteGoogleLink = async () => {
   check('không có lỗi trong trang', !errs.length, errs);
   await c.close();
 };
-await Promise.all([go(false), go(true)]); await pasteGoogleLink(); await b.close(); close();
+/** Nút Chia sẻ của Google Maps trên Android. Phần native được giả lập: `__share` gửi chữ vào app, `__http` trả lời thay Google. */
+const shareFromGoogleMaps = async () => {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.route(/^https:/, r => r.abort());
+  await p.addInitScript(() => {
+    window.androidBridge = { postMessage() {} };
+    window.Capacitor = {
+      PluginHeaders: [{ name: 'SharedText', methods: [{ name: 'addListener', rtype: 'callback' }] }, { name: 'CapacitorHttp', methods: [{ name: 'get', rtype: 'promise' }] }],
+      nativeCallback: (plugin, method, options, callback) => { window.__share = text => callback({ text }); return 'listener'; },
+      nativePromise: async (plugin, method, { url }) => window.__http(url),
+    };
+    const id = '16338084685864029853';
+    window.__online = url => url.includes('output=embed')
+      ? { status: 200, headers: {}, data: `[["1","${id}"],"/g/x",null,[1,2],null,"gcid:bistro"],[["0x1:0x2","Tiệm Lẩu Hẻm",[11.7246121,109.1938592],"${id}"]]` }
+      : { status: 302, headers: { Location: 'https://www.google.com/maps/place/Ti%E1%BB%87m+L%E1%BA%A9u+H%E1%BA%BBm,+V%C4%A9nh+Hy/data=!4m2!3m1!1s0x3170bfbfb1f3e279:0xe2bc89757b2cce9d' } };
+    window.__http = () => { throw new Error('offline'); };
+  });
+  await p.goto(url); await p.waitForSelector('nav'); await p.waitForFunction(() => window.__share);
+  const share = () => p.evaluate(() => window.__share('Tiệm Lẩu Hẻm\nhttps://maps.app.goo.gl/f5dbj7jQFzuRCsVY6'));
+  const panel = p.getByLabel('Chi tiết địa điểm'), message = p.locator('.hits .msg');
+  console.log('Chia sẻ từ Google Maps');
+  await share(); await message.filter({ hasText: 'Kiểm tra mạng' }).waitFor(); check('mất mạng thì báo, không mở địa điểm', !await panel.count());
+  await p.evaluate(() => { window.__http = window.__online; });
+  await p.locator('nav button', { hasText: 'Địa điểm' }).click(); await share(); await panel.waitFor();
+  check('chia sẻ lại cùng link thì mở đúng quán', /Tiệm Lẩu Hẻm/.test(await panel.innerText()) && /11\.72461, 109\.19386/.test(await panel.innerText()), await panel.innerText());
+  await p.getByRole('button', { name: 'Lưu địa điểm' }).click();
+  check('form lưu chọn sẵn loại quán ăn', await p.locator('dialog .chips [aria-pressed=true]').innerText() === 'Quán ăn');
+  await p.keyboard.press('Escape');
+  await p.locator('nav button', { hasText: 'Chuyến đi' }).click(); await p.getByRole('button', { name: 'Lập chuyến' }).click();
+  await share(); await p.locator('.stop').waitFor();
+  check('đang chấm điểm thì quán được chia sẻ thành điểm của chuyến', await p.getByLabel('Tên điểm 1').inputValue() === 'Tiệm Lẩu Hẻm');
+  check('không có lỗi trong trang', !errs.length, errs);
+  await c.close();
+};
+await Promise.all([go(false), go(true)]); await pasteGoogleLink(); await shareFromGoogleMaps(); await b.close(); close();

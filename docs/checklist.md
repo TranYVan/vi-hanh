@@ -84,7 +84,7 @@ Phần còn lại chia thành hai nhánh Android và web, làm song song đượ
 - [x] **Dán link đầy đủ vào ô tìm kiếm:** đọc tên và toạ độ, hiện điểm trên bản đồ, bấm Lưu địa điểm thì form đã điền sẵn. Đã thử với 4 link thật lấy từ thanh địa chỉ.
 - [x] **Dùng chung: đọc toạ độ từ link đích** qua trang nhúng (`src/lib/googlePlace.ts`). Không đọc được thì mời dán toạ độ, không tự đoán. Chưa đọc plus code, chỉ làm nếu Google chặn trang nhúng.
 - [x] **Android: đọc link rút gọn `maps.app.goo.gl` ngay trong app,** không cần máy chủ. Đã thử với 3 link thật trên Realme RMX3930. Cả 3 ra đúng tên và vị trí quán, form lưu điền sẵn.
-- [ ] **Android: nhận chia sẻ từ Google Maps.** `AndroidManifest.xml` chưa khai báo nhận link chia sẻ.
+- [x] **Android: nhận chia sẻ từ Google Maps** (`SharedTextPlugin.java`). Đã thử từ chính app Google Maps trên Realme RMX3930.
 - [ ] **Web: đọc link rút gọn** qua một hàm nhỏ trên máy chủ. Thử lại 3 link trên sau khi đặt lên, vì Google có thể chặn máy chủ đám mây.
 - [ ] **Web: nhận chia sẻ trên Android,** khi bản web đã được cài vào máy.
 - [x] Sửa lời hướng dẫn khi dán link không đọc được. Trên điện thoại giờ bảo "chạm giữ" thay vì "bấm chuột phải".
