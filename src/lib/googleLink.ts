@@ -1,5 +1,5 @@
 import { parseCoord } from './geo';
-import type { LngLat } from './types';
+import type { Cat, LngLat } from './types';
 
 export type GoogleLink =
   | { kind: 'notGoogleMaps' }
@@ -9,7 +9,7 @@ export type GoogleLink =
   /** Link của một quán nhưng không kèm vị trí. `placeId` là mã của quán ở hệ thập phân. */
   | { kind: 'place'; placeId: string; name: string; detail: string }
   /** `name` rỗng khi link không có tên thật, để người dùng tự đặt. */
-  | { kind: 'position'; name: string; lat: number; lng: number; detail: string };
+  | { kind: 'position'; name: string; lat: number; lng: number; detail: string; cat?: Cat };
 
 const GOOGLE_HOST = /^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|com?\.[a-z]{2})$/;
 const SCHEMELESS_LINK = /^(?:(?:www\.|maps\.)?google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl)\//i;

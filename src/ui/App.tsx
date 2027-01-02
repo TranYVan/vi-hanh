@@ -64,7 +64,7 @@ function Search() {
     const c = parseCoord(t);
     if (c) { setHits([{ id: 'xy', name: `${c[1]}, ${c[0]}`, lng: c[0], lat: c[1], detail: 'Toạ độ' }]); return; }
     const link = parseGoogleLink(t);
-    const showLinkPosition = ({ name, lng, lat, detail }: Extract<GoogleLink, { kind: 'position' }>) => { setHits([{ id: 'google-link', name, lng, lat, detail: detail || 'Từ link Google Maps' }]); setMsg(''); };
+    const showLinkPosition = ({ name, lng, lat, detail, cat }: Extract<GoogleLink, { kind: 'position' }>) => { setHits([{ id: 'google-link', name, lng, lat, cat, detail: detail || 'Từ link Google Maps' }]); setMsg(''); };
     let live = true;
     if (link.kind === 'position') { showLinkPosition(link); return; }
     if (isNative && (link.kind === 'short' || link.kind === 'place')) {
