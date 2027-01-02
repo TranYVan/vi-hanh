@@ -4,12 +4,13 @@
   "description": "",
   "scripts": {
     "test": "vitest run",
-    "test:e2e": "npm run build:demo && npm run build:single && node test/e2e.mjs && node test/live.mjs",
+    "test:e2e": "npm run build:demo && npm run build:single && npm run build:app && node test/e2e.mjs && node test/live.mjs && node test/appUpdate.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "build:demo": "tsc && vite build --mode demo",
     "build:single": "tsc && vite build --mode single",
-    "sync": "npm run build && cap sync"
+    "build:app": "tsc && vite build --mode app",
+    "sync": "npm run build:app && cap sync"
   },
   "keywords": [],
   "author": "",

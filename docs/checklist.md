@@ -125,7 +125,7 @@ Rủi ro lớn nhất của cả dự án nằm ở đây: nếu định vị n�
 ### 6.1 Đóng gói
 
 - [x] Cài Android SDK dạng dòng lệnh (không cần Android Studio) và đưa bản Android lên máy thật. Lệnh ở README.
-- [ ] **Sau khi cài bản mới, lần mở đầu tiên vẫn chạy code cũ.** Service worker của bản web bị đóng gói vào app Android và đưa ra bản đã lưu. Hướng sửa: không đăng ký service worker trong app điện thoại, và gỡ cái đã đăng ký. Trong lúc chưa sửa thì mở app, tắt hẳn rồi mở lại. Nên sửa trước khi làm tiếp phần Android.
+- [x] **Sau khi cài bản mới, lần mở đầu tiên vẫn chạy code cũ.** App điện thoại giờ đóng gói riêng (`npm run build:app`). Service worker trong app chỉ lưu nền bản đồ, không lưu code. Không gỡ hẳn, vì nó giữ cả kiểu bản đồ và các ô đã xem để dùng khi mất sóng. Đã thử trên Realme RMX3930, và có `test/appUpdate.mjs` kiểm tra lại. Máy còn bản cũ thì lần mở đầu sau khi cài bản sửa vẫn là code cũ, từ lần sau thì hết.
 - [ ] Cài Xcode và đưa bản iOS lên máy thật.
 - [ ] Chuyển nơi lưu dữ liệu sang SQLite. Dữ liệu đang nằm trong IndexedDB, hệ điều hành có thể tự xoá khi máy đầy.
 - [ ] iOS 16.0 đến 16.3 không xuất được video. Nâng mức iOS tối thiểu lên 16.4.

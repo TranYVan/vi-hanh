@@ -12,6 +12,7 @@ Cần Node 24 trở lên.
 |---|---|
 | Chạy web để phát triển | `npm install && npm run dev` |
 | Đóng gói web (cài được như app) | `npm run build`, kết quả ở `dist/` |
+| Đóng gói phần web cho app điện thoại | `npm run build:app`, kết quả ở `dist-app/`. `npm run sync` đã gồm bước này |
 | Một file HTML, mở là chạy | `npm run build:single` |
 | Bản dùng thử Hà Giang, không cần mạng | `npm run build:demo` |
 | Kiểm tra logic | `npm test` |
@@ -36,8 +37,6 @@ npm run sync
 (cd android && ./gradlew assembleDebug)
 $ANDROID_HOME/platform-tools/adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
-
-Cài xong thì mở app, tắt hẳn rồi mở lại. Lần mở đầu tiên vẫn là bản cũ, lỗi này đã ghi trong checklist.
 
 Kiểm tra giao diện bằng Brave có sẵn trên máy Mac:
 
